@@ -34,6 +34,10 @@ static const uint8_t NIVA_LSM6_WHO_AM_I = 0x0F;
 // Two pin-compatible parts are accepted (same LGA-14 land, same registers):
 //   0x6C LSM6DSO32   (lsm6dso32_reg.h, LSM6DSO32_ID)
 //   0x6A LSM6DS3TR-C (lsm6ds3tr-c_reg.h, LSM6DS3TR_C_ID), fitted from Nov 2026 for cost
+// A plain LSM6DSO also answers 0x6C, so the ID cannot tell it from an
+// LSM6DSO32. Do not fit one: its full-scale code 0b11 is +-8 g, not +-16 g
+// (the 24 Nov review's reading of ST's register tables, not checked here
+// against the datasheet), so acceleration would read twice too high.
 static const uint8_t NIVA_LSM6_ID_DSO32 = 0x6C;
 static const uint8_t NIVA_LSM6_ID_DS3TRC = 0x6A;
 inline bool nivaLsm6IdKnown(uint8_t id) { return id == NIVA_LSM6_ID_DSO32 || id == NIVA_LSM6_ID_DS3TRC; }
@@ -52,6 +56,7 @@ static const uint8_t NIVA_LSM6_CTRL4_I2C_DISABLE = 0x04;   // bit 2 (review A17)
 // with the default ODR/2 filter is the nearest match to the MPU6050's 44 Hz
 // DLPF read at 100 Hz (DESIGN CHOICE).
 inline uint8_t nivaLsm6Ctrl1Xl(uint8_t id) {
+  if (!nivaLsm6IdKnown(id)) return 0x00;   // an unknown part keeps its accelerometer powered down
   return (uint8_t)((0x4 << 4) | ((id == NIVA_LSM6_ID_DS3TRC ? 0x1 : 0x3) << 2));
 }
 

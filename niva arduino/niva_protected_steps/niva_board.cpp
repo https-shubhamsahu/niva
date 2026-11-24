@@ -92,9 +92,13 @@ bool nivaBoardImuBegin(uint16_t dps) {
   imuWrite(NIVA_LSM6_CTRL4_C, NIVA_LSM6_CTRL4_I2C_DISABLE);
   imuWrite(NIVA_LSM6_CTRL1_XL, nivaLsm6Ctrl1Xl(id));
   imuWrite(NIVA_LSM6_CTRL2_G, nivaLsm6Ctrl2G(gyroDps));
-  uint8_t back = 0;
-  imuReadBytes(NIVA_LSM6_CTRL2_G, &back, 1);
-  return back == nivaLsm6Ctrl2G(gyroDps);
+  // Read both ranges back: CTRL1_XL is the part-dependent one (its full-scale
+  // code differs between the two accepted parts), so it is the one that must
+  // not be wrong without anyone noticing.
+  uint8_t backXl = 0, backG = 0;
+  imuReadBytes(NIVA_LSM6_CTRL1_XL, &backXl, 1);
+  imuReadBytes(NIVA_LSM6_CTRL2_G, &backG, 1);
+  return backXl == nivaLsm6Ctrl1Xl(id) && backG == nivaLsm6Ctrl2G(gyroDps);
 }
 
 bool nivaBoardImuRead(int16_t raw[6]) {

@@ -43,6 +43,9 @@ static void testMcp3208() {
 static void testLsm6() {
   CHECK(nivaLsm6Ctrl1Xl(NIVA_LSM6_ID_DSO32) == 0x4C);    // ODR 104 Hz, +-16 g on the LSM6DSO32
   CHECK(nivaLsm6Ctrl1Xl(NIVA_LSM6_ID_DS3TRC) == 0x44);   // ODR 104 Hz, +-16 g on the LSM6DS3TR-C
+  // An unknown part is never given a range (nivaBoardImuBegin refuses it before
+  // writing; this pins the answer anyway, so it cannot silently become +-16 g).
+  CHECK(nivaLsm6Ctrl1Xl(0x00) == 0x00 && nivaLsm6Ctrl1Xl(0xFF) == 0x00 && nivaLsm6Ctrl1Xl(0x68) == 0x00);
   CHECK(nivaLsm6IdKnown(0x6C) && nivaLsm6IdKnown(0x6A));
   CHECK(!nivaLsm6IdKnown(0x00) && !nivaLsm6IdKnown(0xFF) && !nivaLsm6IdKnown(0x68));   // 0x68 is the MPU6050
   CHECK(nivaLsm6Ctrl2G(500) == 0x44);      // ODR 104 Hz, 500 dps

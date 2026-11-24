@@ -73,7 +73,7 @@ The host tests cover:
 ## Not verified until a pod is built
 
 - **Every driver against real chips:**
-  - WHO_AM_I read back over SPI: 0x6C for an LSM6DSO32, 0x6A for an LSM6DS3TR-C (the part bought for the first articles, Nov 2026);
+  - WHO_AM_I read back over SPI: 0x6C for an LSM6DSO32, 0x6A for an LSM6DS3TR-C (the part bought for the first articles, Nov 2026). Both range registers (`CTRL1_XL`, `CTRL2_G`) are read back after they are written. A plain LSM6DSO also answers 0x6C and must not be fitted: its +-16 g code differs and acceleration would read twice too high (see `niva_board_logic.h`). The insole tries the IMU five times at boot and then runs without it: contacts are unaffected, lab frames carry zero pitch, roll and acceleration, and `status` shows `imu=no`. It is not reported DEGRADED, because the hub classes every stride X for a DEGRADED insole;
   - MCP3208 codes on all eight channels;
   - MAX17048 VRESET read back.
 - **Sampling rates on one core.** The piezo runs at 500 Hz, FSR + IMU at 100 Hz, and each FSR burst is 64 MCP3208 frames. Wi-Fi and BLE share the core. `status` on serial prints the achieved rates and overruns. Lower `kOversample` if the burst does not fit.

@@ -35,6 +35,8 @@ static const uint32_t SEND_TIMEOUT_MS = 200;
 static const uint32_t PAIR_REQ_EVERY_MS = 200;
 static const uint16_t WS_PORT = 81;
 static const uint32_t LAB_JOIN_WAIT_MS = 12000;  // a phone hotspot can take several seconds
+static const uint8_t IMU_BEGIN_TRIES = 5;     // design choice
+static const uint32_t IMU_BEGIN_GAP_MS = 20;  // design choice
 static const char* const PORTAL_SSID = "NIVA-GaitGuard-AP";
 static const uint16_t PORTAL_TIMEOUT_S = 180;
 
@@ -611,9 +613,21 @@ static void serviceLab() {
 
 void psInsoleSetup() {
   psBatteryBegin();
-  // +-16 g, +-500 dps as niva_hardware (MPU6050 on the DevKit, LSM6DSO32 on the pod).
-  imuAvailable = nivaBoardImuBegin(500);
-  if (!imuAvailable) psPrintNote("IMU not available; pitch, roll and acceleration are unavailable");
+  // +-16 g, +-500 dps as niva_hardware (MPU6050 on the DevKit, LSM6DSO32 or
+  // LSM6DS3TR-C on the pod). A read right after power-up can fail, and the
+  // answer used to be kept for the whole run, so try a few times first.
+  imuAvailable = false;
+  for (uint8_t attempt = 1; attempt <= IMU_BEGIN_TRIES && !imuAvailable; ++attempt) {
+    imuAvailable = nivaBoardImuBegin(500);
+    if (!imuAvailable && attempt < IMU_BEGIN_TRIES) delay(IMU_BEGIN_GAP_MS);
+  }
+  // Without an IMU the insole keeps measuring contacts, as the DevKit does when no IMU is
+  // fitted. It is not reported DEGRADED: the hub classes every stride X for a
+  // DEGRADED insole, and contacts do not use the IMU. `status` shows imu=no.
+  if (!imuAvailable) {
+    psPrintNote("IMU not found after %u tries; pitch, roll and acceleration are unavailable (contacts are unaffected)",
+                (unsigned)IMU_BEGIN_TRIES);
+  }
 
   if (!acq.begin(imuAvailable)) psPrintNote("acquisition task could not start");
 
