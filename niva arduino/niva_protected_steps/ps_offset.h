@@ -22,6 +22,7 @@ class PsClockOffset {
 public:
   static const uint8_t kCapacity = 32;              // design choice
   static const uint32_t kDefaultWindowMs = 600000;  // design choice: 10 min
+  static const int64_t kJumpMs = 0x80000000LL;      // 2^31 ms: a step this big is a clock wrap, not drift
 
   void begin(uint32_t windowMs = kDefaultWindowMs) {
     _windowMs = windowMs;
@@ -31,6 +32,17 @@ public:
   void reset() { _n = 0; _head = 0; }
 
   void addSample(uint32_t hubRxMs, uint32_t insoleTxMs) {
+    const int64_t off = (int64_t)hubRxMs - (int64_t)insoleTxMs;
+    // One of the two clocks wrapping past 2^32 ms (49.7 days) moves the offset
+    // by about 2^32 in a single step; no drift or radio delay comes near 2^31.
+    // Start the window again. Otherwise the minimum from before the wrap keeps
+    // winning for the whole window (10 minutes), every contact maps to a time
+    // before the hub's boot, and toHub() drops it (PR #8 review, m2). An
+    // insole reboot resets the window already (PsInsoleRx::onPacket).
+    if (_n > 0) {
+      const int64_t jump = off - offset();
+      if (jump > kJumpMs || jump < -kJumpMs) reset();
+    }
     // Drop samples older than the window, measured from this receive time.
     while (_n > 0 && (uint32_t)(hubRxMs - _rx[_head]) > _windowMs) {
       _head = (uint8_t)((_head + 1) % kCapacity);
@@ -42,7 +54,7 @@ public:
     }
     const uint8_t i = (uint8_t)((_head + _n) % kCapacity);
     _rx[i] = hubRxMs;
-    _off[i] = (int64_t)hubRxMs - (int64_t)insoleTxMs;
+    _off[i] = off;
     _n++;
   }
 

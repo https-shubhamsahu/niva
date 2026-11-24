@@ -304,6 +304,42 @@ static void testOffset() {
   CHECK(cap.samples() == 32 && cap.offset() == 1005);  // the 0-delay first sample is gone
 }
 
+// PR #8 review m2: one clock wraps past 2^32 ms (49.7 days) before the other.
+// The hub clock is H(t) = t mod 2^32 and the insole clock I(t) = (t + skew)
+// mod 2^32; a sample is sent every second for two minutes across both wraps.
+// Every insole time must map to the hub time of the same instant, within the
+// radio delays used (3 to 40 ms), also in the seconds after the second wrap.
+static int offsetWrapRun(int64_t skew) {
+  const uint64_t W = 1ULL << 32;
+  const uint64_t t0 = W - 40000;  // 40 s before the hub wraps
+  const int delays[] = {12, 40, 7, 3, 25, 9};
+  PsClockOffset c;
+  c.begin();
+  int bad = 0;
+  for (uint64_t t = t0; t < t0 + 120000; t += 1000) {
+    const uint32_t hubRx = (uint32_t)(t + delays[(t / 1000) % 6]);
+    const uint32_t insoleTx = (uint32_t)(int64_t)(t + skew);
+    c.addSample(hubRx, insoleTx);
+    uint32_t h = 0;
+    const uint32_t err = c.toHub(insoleTx, h) ? (uint32_t)(h - (uint32_t)t) : 0xFFFFFFFFu;
+    if (err < 3 || err > 40) ++bad;
+  }
+  return bad;
+}
+
+static void testOffsetWrap() {
+  CHECK(offsetWrapRun(-5000) == 0);  // insole booted later: the hub wraps first, the insole 5 s after
+  CHECK(offsetWrapRun(5000) == 0);   // insole booted earlier: it wraps first
+  // A step of about 2^32 starts the window again, a real change of a few ms does not.
+  PsClockOffset c;
+  c.begin();
+  c.addSample(5000 + 3, 0);
+  c.addSample(6000 + 20, 1000);
+  CHECK(c.samples() == 2 && c.offset() == 5003);
+  c.addSample(7000 + 9, 4294967295u);  // the offset steps by about -2^32 while the hub clock keeps counting
+  CHECK(c.samples() == 1 && c.offset() == 7009 - 4294967295LL);
+}
+
 // --------------------------------------------------------------- matcher ---
 
 static PsInsoleView validInsole(int8_t batt = 80) {
@@ -1104,6 +1140,7 @@ int main() {
   testBleLimits();
   testPortalPassword();
   testDeadlines();
+  testOffsetWrap();
   printf("ps_logic_test: %d checks, %d failed\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }
