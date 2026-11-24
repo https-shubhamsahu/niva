@@ -8,6 +8,7 @@ import '../data/settings_repository.dart';
 import '../engine/biomechanics_engine.dart';
 import '../engine/simulation_engine.dart';
 import '../models/biomechanics_metrics.dart';
+import '../models/frame_validity.dart';
 import '../models/telemetry_sample.dart';
 import 'telemetry_state.dart';
 
@@ -139,6 +140,9 @@ class TelemetryController extends StateNotifier<TelemetryState> {
       clearConnectionError: socketState.error == null,
       activeUrl: socketState.activeUrl,
       lastMessageAt: socketState.lastMessageAt,
+      // A link that is down says nothing about the insole: do not carry the
+      // last state over to whatever connects next.
+      deviceValidity: socketState.isConnected ? null : '',
     );
     _updateStale();
   }
@@ -161,6 +165,17 @@ class TelemetryController extends StateNotifier<TelemetryState> {
     // Firmware frames always carry the FSR channels. Anything else (e.g. the
     // relay's {"relay":"connected"} hello) is not a sensor sample.
     if (packetMap['heel'] is! num) return;
+
+    // An insole that has not been tared streams all-zero frames marked
+    // "calibrating" or "uncalibrated". They are not zero-load readings, so
+    // they are not processed or stored; the firmware's state is shown instead.
+    // The link clock (isStale) runs on every message, so this does not make a
+    // calibrating insole look stale.
+    final validity = frameValidity(packetMap);
+    if (validity != state.deviceValidity) {
+      state = state.copyWith(deviceValidity: validity);
+    }
+    if (!isMeasurementFrame(packetMap)) return;
 
     final packet = RawSensorPacket(
       heel: (packetMap['heel'] as num?)?.toDouble() ?? 0,

@@ -21,6 +21,11 @@ class TelemetryState {
 
   /// Connected, but no packet for over [telemetryStaleAfter].
   final bool isStale;
+
+  /// What the insole's firmware reports about its own frames (`valid`,
+  /// `calibrating`, `uncalibrated`); `''` before any frame, or when the
+  /// firmware sends no `validity` field. See `frame_validity.dart`.
+  final String deviceValidity;
   final ProcessedBiomechanicsMetrics metrics;
   final List<CopPoint> copTrail;
   final int datasetCount;
@@ -36,6 +41,7 @@ class TelemetryState {
     this.activeUrl = '',
     this.lastMessageAt,
     this.isStale = false,
+    this.deviceValidity = '',
     required this.metrics,
     this.copTrail = const [],
     this.datasetCount = 0,
@@ -45,16 +51,23 @@ class TelemetryState {
   factory TelemetryState.initial() =>
       TelemetryState(metrics: ProcessedBiomechanicsMetrics.idle());
 
+  /// False while the firmware says the insole is not measuring (not tared
+  /// yet). Its frames are then dropped, not shown as zero load.
+  bool get isMeasuring => deviceValidity.isEmpty || deviceValidity == 'valid';
+
   /// True whenever fresh packets are arriving OR the on-device simulator is
   /// running - this is the single flag most cards use to decide whether to
   /// show real numbers or a dimmed placeholder. A connected but silent link
-  /// ([isStale]) is not live.
-  bool get isLive => (isConnected && !isStale) || isSimulating;
+  /// ([isStale]), or an insole that is not measuring, is not live.
+  bool get isLive => (isConnected && !isStale && isMeasuring) || isSimulating;
 
   /// One status line for every screen, so simulated and stale data are
   /// always labelled as such.
   String get linkLabel {
     if (isSimulating) return 'SIMULATED DATA';
+    if (isConnected && !isStale && !isMeasuring) {
+      return 'INSOLE ${deviceValidity.toUpperCase()}: NOT MEASURING';
+    }
     if (isConnected && !isStale) return 'LIVE TELEMETRY';
     if (isConnected) return 'STALE: NO DATA FOR OVER 2 S';
     if (isConnecting) return 'CONNECTING';
@@ -72,6 +85,7 @@ class TelemetryState {
     String? activeUrl,
     DateTime? lastMessageAt,
     bool? isStale,
+    String? deviceValidity,
     ProcessedBiomechanicsMetrics? metrics,
     List<CopPoint>? copTrail,
     int? datasetCount,
@@ -89,6 +103,7 @@ class TelemetryState {
       activeUrl: activeUrl ?? this.activeUrl,
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
       isStale: isStale ?? this.isStale,
+      deviceValidity: deviceValidity ?? this.deviceValidity,
       metrics: metrics ?? this.metrics,
       copTrail: copTrail ?? this.copTrail,
       datasetCount: datasetCount ?? this.datasetCount,

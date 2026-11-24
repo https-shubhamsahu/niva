@@ -4,7 +4,7 @@ import { AreaChart, Area, LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveCont
 import FootHeatmap from '../components/FootHeatmap';
 import { generateGaitFrame, getDiseaseExplanation } from '../utils/simulationEngine';
 import type { GaitMode } from '../utils/simulationEngine';
-import { parseEsp32CsvLine } from '../utils/esp32Telemetry';
+import { frameValidity, isMeasurementFrame, parseEsp32CsvLine } from '../utils/esp32Telemetry';
 import { ADC_FULL_SCALE_COUNTS, BiomechanicsEngine } from '../utils/biomechanicsEngine';
 import type { CopPoint, GaitPhase, RawSensorPacket } from '../utils/biomechanicsEngine';
 import { clearTelemetryDataset, exportTelemetryCsv, getTelemetrySampleCount, insertTelemetrySamples } from '../utils/telemetryDatasetStore';
@@ -40,6 +40,9 @@ export default function MainDashboard() {
   const [serialStatus, setSerialStatus] = useState('Disconnected');
   const [serialError, setSerialError] = useState<string | null>(null);
   const [lastPacketAt, setLastPacketAt] = useState<number | null>(null);
+  // What the insole firmware reports about its frames ('valid', 'calibrating',
+  // 'uncalibrated'); '' before any frame or when the firmware sends none.
+  const [deviceValidity, setDeviceValidity] = useState('');
   const [gaitPhase, setGaitPhase] = useState<GaitPhase>('SWING');
   const [cadenceSpm, setCadenceSpm] = useState(0);
   const [stepCount, setStepCount] = useState(0);
@@ -283,6 +286,14 @@ export default function MainDashboard() {
     // {"relay":"connected"} hello) is not a sensor sample.
     if (typeof payload.heel !== 'number') return;
 
+    // An insole that has not been tared streams all-zero frames marked
+    // "calibrating" or "uncalibrated". They are not zero-load readings, so they
+    // are not processed or stored; the firmware's state is shown instead. The
+    // packet clock (lastPacketAt) runs on every WebSocket message, so a
+    // calibrating insole does not look stale.
+    setDeviceValidity(frameValidity(payload));
+    if (!isMeasurementFrame(payload)) return;
+
     const toNumber = (value: unknown) => {
       const parsed = Number(value);
       return Number.isFinite(parsed) ? parsed : 0;
@@ -309,6 +320,7 @@ export default function MainDashboard() {
 
     const frame = parseEsp32CsvLine(line);
     if (!frame) return;
+    setDeviceValidity('');  // CSV lines carry no validity; do not keep a WebSocket frame's state
 
     const packet: RawSensorPacket = {
       heel: frame.heelRaw,
@@ -562,11 +574,13 @@ export default function MainDashboard() {
   // Live only while packets keep arriving; an open but silent link is stale, not live.
   const isReceiving = liveConnected && lastPacketAt !== null && nowMs - lastPacketAt <= STALE_AFTER_MS;
   const isLinkStale = liveConnected && !isReceiving;
-  const hasData = isSimulating || isReceiving;
+  // An insole that is not tared yet sends frames the app drops; its values are not live.
+  const deviceMeasuring = deviceValidity === '' || deviceValidity === 'valid';
+  const hasData = isSimulating || (isReceiving && deviceMeasuring);
   const linkLabel = isSimulating
     ? 'Simulated data'
     : isReceiving
-      ? (isConnected ? 'ESP32 USB live' : 'ESP32 WiFi live')
+      ? (!deviceMeasuring ? `Insole ${deviceValidity}: not measuring` : (isConnected ? 'ESP32 USB live' : 'ESP32 WiFi live'))
       : (isLinkStale ? 'Stale: no data for over 2 s' : 'Disconnected');
   const linkStatus = isConnected ? serialStatus : (isWsConnected ? (isLinkStale ? 'WebSocket open, no data' : 'WebSocket Connected') : 'Offline');
 
@@ -659,14 +673,21 @@ export default function MainDashboard() {
           </div>
         )}
 
-        {isReceiving && !isSimulating && !isEngineCalibrated && (
+        {isReceiving && !isSimulating && !deviceMeasuring && (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/20 dark:text-amber-300">
+            <p className="text-xs font-bold uppercase tracking-wider">Insole not measuring</p>
+            <p className="mt-1 text-xs leading-relaxed">The insole reports "{deviceValidity}". Until it has been tared its frames are all zeros, so they are not shown or stored. Keep the insole unloaded until its tare finishes.</p>
+          </div>
+        )}
+
+        {isReceiving && !isSimulating && deviceMeasuring && !isEngineCalibrated && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/20 dark:text-amber-300">
             <p className="text-xs font-bold uppercase tracking-wider">Zero-Load Tare</p>
             <p className="mt-1 text-xs leading-relaxed">Keep the foot off the ground for a few seconds while the app measures the no-load offsets.</p>
           </div>
         )}
 
-        {isReceiving && !isSimulating && isEngineCalibrated && !isTareApplied && (
+        {isReceiving && !isSimulating && deviceMeasuring && isEngineCalibrated && !isTareApplied && (
           <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/20 dark:text-amber-300">
             <p className="text-xs font-bold uppercase tracking-wider">App Tare Skipped</p>
             <p className="mt-1 text-xs leading-relaxed">The insole was loaded or moving while connecting, so values use the device's own zero.</p>
@@ -714,7 +735,7 @@ export default function MainDashboard() {
                     />
                   </label>
                   <label className="text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:col-span-2">
-                    Disease Label (Live Stream Tag)
+                    Operator label (tag for this stream)
                     <select
                       value={datasetDiseaseLabel}
                       onChange={(event) => setDatasetDiseaseLabel(event.target.value as DiseaseLabel)}
