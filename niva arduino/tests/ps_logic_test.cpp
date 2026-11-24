@@ -953,6 +953,25 @@ static void testInsoleRx() {
   CHECK(strcmp(boot, "0000abcd") == 0);
 }
 
+// PR #8 review M3: what a phone may do over BLE while the service has no
+// pairing. The hub's handleCommand() applies these two functions; that call
+// site is checked by compiling the firmware, not here.
+static void testBleLimits() {
+  PsCommand c;
+  CHECK(parseJson("{\"cmd\":\"role\",\"role\":\"insole\"}", c) && c.type == PsCmdType::ROLE);
+  CHECK(!psCmdAllowedOverBle(c.type));  // role reboots the board: serial only
+  CHECK(psParseSerialLine("role insole", c) && c.type == PsCmdType::ROLE);  // serial still parses it
+  CHECK(parseJson("{\"cmd\":\"ack\",\"upto_seq\":4294967295}", c) && c.type == PsCmdType::ACK);
+  CHECK(psCmdAllowedOverBle(PsCmdType::ACK) && psCmdAllowedOverBle(PsCmdType::BACKLOG));
+  CHECK(psCmdAllowedOverBle(PsCmdType::TIME) && psCmdAllowedOverBle(PsCmdType::CONFIG));
+  // A blind ack of every possible seq frees nothing the connection was not sent.
+  CHECK(psAckLimit(true, c.uptoSeq, 120) == 120);
+  CHECK(psAckLimit(true, 100, 120) == 100);         // an ack below what was sent stands
+  CHECK(psAckLimit(true, 120, 120) == 120);
+  CHECK(psAckLimit(true, 50, 0) == 0);              // nothing sent on this connection yet
+  CHECK(psAckLimit(false, c.uptoSeq, 0) == c.uptoSeq);  // serial: the request stands
+}
+
 int main() {
   testJson();
   testCommands();
@@ -969,6 +988,7 @@ int main() {
   testHome();
   testImuValidity();
   testInsoleRx();
+  testBleLimits();
   printf("ps_logic_test: %d checks, %d failed\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

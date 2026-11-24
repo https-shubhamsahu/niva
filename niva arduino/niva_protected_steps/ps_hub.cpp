@@ -65,6 +65,9 @@ static PsLogCursor streamCursor;
 static bool backlogActive = false;
 static bool backlogEndPending = false;
 static uint32_t backlogLastSeq = 0;
+// Highest record seq notified on the current BLE connection; an `ack` over BLE
+// may not free anything above it (psAckLimit). Zero until a record is sent.
+static uint32_t bleNotifiedSeq = 0;
 static char oob[4][160];  // error / backlog_end messages waiting for Records
 static uint8_t oobCount = 0;
 static uint32_t lastStatusAt = 0;
@@ -414,6 +417,12 @@ static void serialBacklog(uint32_t from) {
 }
 
 static void handleCommand(const PsCommand& c, bool fromBle) {
+  // A phone cannot be told from any other device in range (no pairing or
+  // bonding), so what reboots the board is accepted on serial only.
+  if (fromBle && !psCmdAllowedOverBle(c.type)) {
+    sendError(c.name[0] ? c.name : "?", "serial_only");
+    return;
+  }
   switch (c.type) {
     case PsCmdType::NONE:
       return;
@@ -431,7 +440,8 @@ static void handleCommand(const PsCommand& c, bool fromBle) {
       }
       return;
     case PsCmdType::ACK:
-      if (fsOk) logBook.ack(c.uptoSeq);
+      // Over BLE only records this connection was sent can be freed.
+      if (fsOk) logBook.ack(psAckLimit(fromBle, c.uptoSeq, bleNotifiedSeq));
       return;
     case PsCmdType::CONFIG:
     case PsCmdType::HOME: {
@@ -544,6 +554,7 @@ static void serviceBle(uint32_t now) {
     streamCursor.nextSeq = fsOk ? logBook.lastSeq() + 1 : 0;
     backlogActive = false;
     backlogEndPending = false;
+    bleNotifiedSeq = 0;
     oobCount = 0;
   }
   PsBleIncoming in;
@@ -597,6 +608,7 @@ static void serviceBle(uint32_t now) {
   for (int i = 0; i < n; ++i) {
     if (psRecordToJson(recs[i], json, sizeof(json)) == 0 || !psBleNotifyRecord(json)) return;
     streamCursor.nextSeq = recs[i].seq + 1;
+    if (recs[i].seq > bleNotifiedSeq) bleNotifiedSeq = recs[i].seq;
   }
   if (n == 0 && backlogActive) {
     backlogActive = false;

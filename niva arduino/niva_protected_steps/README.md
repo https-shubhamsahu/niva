@@ -91,4 +91,6 @@ The host tests cover:
 
 - **OTA.** No over-the-air update yet. A 4 MB pod needs two app slots for OTA. The image is 1.53 MB, so a custom table such as 2 × 1.6 MB app + about 0.7 MB LittleFS would fit, but it shrinks the offline log. Not done.
 - **BLE security.** Protected Steps' GATT service has no pairing or bonding. Any phone in range can read the log and send commands (review E6). That needs a protocol and app change.
+  - Interim limits from the 24 Nov review of PR #8 (M3): over BLE an `ack` frees only records that connection was sent (`psAckLimit`), and `role` is refused with `serial_only` (it is accepted on USB serial only). The app's `setRole` will therefore get that error until the protocol has an authenticated path.
+  - Still open: a phone that connects, requests a backlog and acks it can free records the owner's app never synced, and `pair`, `unpair` and `config` are still accepted from any phone in range. The log is not safe against a nearby phone.
 - **Ankle-hub IMU on the pod.** The ankle hub uses the pod's IMU only; the MCP3208 is idle. The analog front end still draws its standby current (review A9, a Rev C.3 copper item).

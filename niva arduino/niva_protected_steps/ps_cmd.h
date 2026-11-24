@@ -4,7 +4,8 @@
 // JSON commands are those of PROTOCOL.md ("backlog", "config", "pair",
 // "unpair", "ack") plus "role" (see below). Serial also accepts the JSON, plus plain
 // text lab commands:
-//   role ankle|insole     store the role in NVS and reboot
+//   role ankle|insole     store the role in NVS and reboot (serial only: the hub
+//                         refuses it over BLE with error "serial_only")
 //   pair <mac>            ankle: pair this insole; insole: pair this hub
 //   pair                  open a 60 s pairing window (same as a long press)
 //   unpair
@@ -165,6 +166,8 @@ inline bool psParseJsonCommand(const char* text, size_t n, PsCommand& cmd) {
   if (strcmp(name, "role") == 0) {
     // Not in PROTOCOL.md v1's command list, which says the role can be set
     // over BLE without naming a command: {"cmd":"role","role":"insole"}.
+    // The parser accepts it; the hub then refuses it over BLE (see
+    // psCmdAllowedOverBle) and takes it on serial only.
     char role[12];
     if (!o.getString("role", role, sizeof(role))) return fail(cmd, "bad_role");
     if (strcmp(role, "ankle") == 0) cmd.role = PsRole::ANKLE;
@@ -376,6 +379,23 @@ inline bool psParseSerialLine(const char* line, PsCommand& cmd) {
   if (strcmp(word, "help") == 0) return noArg(PsCmdType::HELP);
   if (strcmp(word, "reboot") == 0) return noArg(PsCmdType::REBOOT);
   return fail(cmd, "unknown_cmd");
+}
+
+// ----------------------------------------------------- BLE command limits ---
+// The GATT service has no pairing or bonding (README, known issues), so a
+// phone cannot be told from any other device in range. These two limits are
+// the interim guard (PR #8 review, M3); they do not make the service safe.
+
+// `role` reboots the board into another role, so it is accepted on USB serial
+// only. Every other command is still open over BLE.
+inline bool psCmdAllowedOverBle(PsCmdType t) { return t != PsCmdType::ROLE; }
+
+// The highest seq an `ack` may free. Over BLE that is the highest record the
+// hub has notified on the current connection, so a phone cannot free records
+// it was never sent. Over serial the request stands (the log still clamps it
+// to its own last seq).
+inline uint32_t psAckLimit(bool fromBle, uint32_t requested, uint32_t notifiedThisConnection) {
+  return (fromBle && requested > notifiedThisConnection) ? notifiedThisConnection : requested;
 }
 
 #endif  // PS_CMD_H
