@@ -21,6 +21,8 @@ Status words used below:
 | P2 | Battery cartridge strip, Rev C.2 | `NIVA-3D-engineering-prototype/electronics/cartridge/exports/pcb/fab-PROTOTYPE-PCBWAY/NIVA-cartridge/NIVA-cartridge-PCBWay-gerbers.zip` | 5 | 2 | 3.4 × 30 | 0.8 | **Lead-free HASL** (budget choice, 14 Nov; design finish is ENIG) | 5/5 mil (0.2 mm track, 0.15 mm space) | 0.3 mm (3 vias, 0.6 mm pad) | Ready |
 | P3 | Charging dock, Rev C.2 | `NIVA-3D-engineering-prototype/electronics/dock/exports/pcb/fab-PROTOTYPE-PCBWAY/NIVA-dock/NIVA-dock-PCBWay-gerbers.zip` | 5 | 2 | 58 × 56 | 1.6 | **Lead-free HASL** (budget choice, 14 Nov) | 5/5 mil (0.2 mm track, 0.15 mm space) | 0.3 mm (11 vias, 0.6 mm pad; 4 plated slots 0.6 × 1.2) | Ready |
 
+**Pod Gerbers re-released 24 Nov 2026:** the five pod silk legends were thickened from 0.12 to 0.15 mm (review finding 9); only the two silkscreen files and the zip changed. Upload the zip in `~/Downloads/pcbway-C2-upload/`. Details in the pod's `STATUS.txt`.
+
 **Settings common to all three PCBs:**
 - Board type: single pieces. Material: FR-4, TG150 (default).
 - Copper: 1 oz outer. Inner copper (pod only): default.

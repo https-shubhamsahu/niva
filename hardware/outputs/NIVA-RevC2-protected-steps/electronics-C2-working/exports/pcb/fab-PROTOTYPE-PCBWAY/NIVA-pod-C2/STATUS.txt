@@ -3,6 +3,13 @@ NIVA-pod Rev C.2 - PROTOTYPE FABRICATION DATA - BARE PCB, FIRST ARTICLE FOR BENC
 Replaces the Rev C.1 set (NIVA-3D-engineering-prototype/electronics/exports/pcb/fab-PROTOTYPE-PCBWAY/NIVA-pod,
 PCBWay quote W1032027AS1M1). Do not order C.1: its J2 pads are below the Mill-Max minimum.
 Re-exported 9 Nov 2026 after the design review (hardware/outputs/VERIFICATION-2026-11-09.md).
+Silk legends re-released 24 Nov 2026: the five pod legends X>, Y^, NIVA REV C.2, SERVICE and CARTRIDGE had a
+  0.12 mm stroke, under the 0.15 mm PCBWay minimum (review of 13 Nov, finding 9). The stroke is now 0.15 mm.
+  Only NIVA-pod-F_Silkscreen.gto, NIVA-pod-B_Silkscreen.gbo and the zip changed: every copper, mask, paste,
+  outline and drill file is byte-identical to the 9 Nov release (dates aside). DRC and schematic parity give the
+  same result before and after (KiCad 10.0.8, same environment): 0 unconnected, 9 footprint-field warnings,
+  2 silk-at-edge warnings, no new violation. The 14 Nov pre-order review and the pushed head of PR #8 cover the
+  earlier silk.
 
 Upload NIVA-pod-C2-PCBWay-gerbers.zip. Order settings:
   4 layers, 34 x 48 mm, quantity 5, 1.0 mm FR-4, 1 oz outer copper, ENIG,
