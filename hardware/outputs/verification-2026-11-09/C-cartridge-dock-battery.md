@@ -1,7 +1,7 @@
 # Review C: battery cartridge, charging dock, battery safety (Niva Rev C.2)
 
 Reviewer scope: cartridge strip, charging dock, and the battery safety architecture. Pod board, mechanics and software are covered by other reviewers; where a finding touches them it says so.
-Repo: `/home/shubh/_Active_Projects/niva-pcbway` at `2c67426` (branch `pcbway-silk-logo`). No repo files were changed.
+Repo: the `niva-pcbway` worktree at `2c67426` (branch `pcbway-silk-logo`). No repo files were changed.
 
 **Result: 0 BLOCKER, 8 MAJOR, 12 MINOR, 6 NOTE.**
 

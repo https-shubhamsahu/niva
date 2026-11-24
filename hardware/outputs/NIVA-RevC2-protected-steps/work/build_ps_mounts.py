@@ -21,7 +21,7 @@ from pathlib import Path
 import json, itertools, sys
 import FreeCAD as A, Part, MeshPart
 
-HW = Path('/home/shubh/_Active_Projects/niva-pcbway/hardware')
+HW = Path(__file__).resolve().parents[3]   # hardware/
 SRC = HW / 'work/build_niva_cad_revC.py'
 PKG = HW / 'outputs/NIVA-RevC2-protected-steps'
 MECH = PKG / 'mechanical'; STEPS = MECH / 'STEP-parts'; PRINT = MECH / 'STL-print-parts'; MESH = PKG / 'work/meshes'

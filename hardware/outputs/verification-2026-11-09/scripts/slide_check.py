@@ -1,11 +1,13 @@
 """Slide the assembled pod (housing, cover, cartridge, screw head) along y on the cradle and report overlap volume.
 dy > 0: pod above its seated position (mounting slides it from +65 down to 0)."""
 import sys
-sys.path.insert(0, '/home/shubh/_Active_Projects/niva-pcbway/hardware/work')
+from pathlib import Path
+HW = Path(__file__).resolve().parents[3]   # hardware/
+sys.path.insert(0, str(HW / 'work'))
 import FreeCAD as A, Part, json
 import niva_layout as L
 V = A.Vector
-M = '/home/shubh/_Active_Projects/niva-pcbway/hardware/outputs/NIVA-3D-engineering-prototype/mechanical/STEP-parts/'
+M = str(HW / 'outputs/NIVA-3D-engineering-prototype/mechanical/STEP-parts') + '/'
 def rd(n):
     s = Part.Shape(); s.read(M + n + '.step'); return s
 tx, ty = L.CART_TAB['screw']

@@ -18,7 +18,7 @@ import ast, bpy, bmesh, json, math, re, sys
 from pathlib import Path
 from mathutils import Vector, Matrix
 
-HW = Path('/home/shubh/_Active_Projects/niva-pcbway/hardware')
+HW = Path(__file__).resolve().parents[3]   # hardware/
 PKG = HW / 'outputs/NIVA-RevC2-protected-steps'
 RAW = PKG / 'renders-work/raw'; RAW.mkdir(parents=True, exist_ok=True)
 SRC = HW / 'work/build_niva_scenes.py'

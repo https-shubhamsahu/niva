@@ -18,7 +18,7 @@ import json, math
 import FreeCAD as A, Part, MeshPart, Mesh
 
 V = A.Vector
-HERE = Path('/home/shubh/_Active_Projects/niva-pcbway/hardware/outputs/NIVA-RevC2-protected-steps/interim-cabinet')
+HERE = Path(__file__).resolve().parent
 PRM = json.loads((HERE / 'cabinet-params.json').read_text())
 M = {k: v['value'] for k, v in PRM['MEASURE'].items()}
 D = {k: v['value'] for k, v in PRM['DESIGN'].items()}

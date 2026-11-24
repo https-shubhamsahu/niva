@@ -6,7 +6,7 @@ Every filename and every caption says "3D render", so no image can be taken for 
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
-HW = Path('/home/shubh/_Active_Projects/niva-pcbway/hardware')
+HW = Path(__file__).resolve().parents[3]   # hardware/
 RAW = HW / 'outputs/NIVA-RevC2-protected-steps/renders-work/raw'
 OUT = HW / 'outputs/renders-protected-steps'; OUT.mkdir(parents=True, exist_ok=True)
 FONT = next((f for f in ['/usr/share/fonts/TTF/DejaVuSans.ttf', '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'] if Path(f).exists()), None)

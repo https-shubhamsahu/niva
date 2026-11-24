@@ -1,12 +1,12 @@
 # NIVA-dock Rev C.2: KiCad to EasyEDA Pro (11 Nov 2026)
 
-EasyEDA Pro 3.2.209 (web), private project `NIVA-dock` in shubhamsahu6393's personal workspace.
+EasyEDA Pro 3.2.209 (web), private project `NIVA-dock` in the founder's personal workspace.
 It was imported from `NIVA-dock-RevC2-kicad9nets.zip`. That zip is the KiCad project with the
 PCB passed through `kicad10_nets_to_kicad9.py`. A first import of the raw KiCad 10 zip lost every
 net and all 170 tracks. That attempt was the project `NIVA-dock-RevC2`, now deleted.
 
 After the import, the KiCad parts were replaced with EasyEDA/LCSC library devices (see "Library
-parts" below), following Bob Bao's reply of 10 Nov ("importing it and replacing the components").
+parts" below), following EasyEDA support's reply of 10 Nov ("importing it and replacing the components").
 
 ## Checked against KiCad (via EasyEDA's API, `_EXTAPI_ROOT_`), after the part swap
 - Pins: all 58 pins are on the same nets as the KiCad netlist, on both the schematic and the PCB
@@ -115,16 +115,10 @@ Tracks re-routed for the library pads (all on F.Cu):
   Device Standardization warning stays for the same reason.
 - OSHWLab: submitted for publishing on 11 Nov 2026 as "NIVA-dock: USB-C charging dock for a
   wearable battery cartridge" (CC BY-SA 4.0, status Ongoing, tags USB / Power_Conversion /
-  Wearable, cover from exports/pcb/NIVA-dock-render-top.png). URL:
-  https://oshwlab.com/shubhamsahu6393/project_aefgmioe. It shows "unpublished" to signed-out
-  visitors until OSHWLab's backend review passes.
+  Wearable, cover from exports/pcb/NIVA-dock-render-top.png). It shows "unpublished" to signed-out
+  visitors until OSHWLab's backend review passes. The project URL and the account name are in the
+  founder's private notes, not in this public repository.
 - The Spark "Apply Coupon" form is not filled in.
 - NIVA-dock-RevC2 was deleted on 11 Nov 2026. It is in EasyEDA's Recycle Bin, so it can be restored.
-
-## Draft to Bob (Discord easyeda_bob or bob@easyeda.com), for Shubham to send
-Hi Bob, thanks for the note. I've now added the design to EasyEDA Pro: project "NIVA-dock", a USB-C
-charging dock for my wearable's battery cartridge (MCP73831 charger, LM393 NTC window, 2 layers,
-58 x 56 mm), with schematic, PCB and LCSC part numbers on every part. I first drew it in KiCad and
-imported it into EasyEDA Pro, where I fixed the conversion issues, assigned LCSC parts and ran DRC.
-Does an imported design count for Spark, or should I redraw the schematic natively in EasyEDA Pro?
-I'm happy to do either. Shubham
+- Question to EasyEDA: does an imported design count for Spark, or must the schematic be redrawn natively? The draft
+  is in the founder's private notes (it names a person at EasyEDA); this file does not hold contact details.

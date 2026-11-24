@@ -1,6 +1,6 @@
 # E. Software review: firmware, Flutter app, web dashboard, relay vs production hardware
 
-Reviewer: independent production-readiness pass, 9 Nov 2026. Repo `/home/shubh/_Active_Projects/niva-pcbway` at `2c67426` (branch `pcbway-silk-logo`). No repo files were changed.
+Reviewer: independent production-readiness pass, 9 Nov 2026. Repo: the `niva-pcbway` worktree at `2c67426` (branch `pcbway-silk-logo`). No repo files were changed.
 
 ## Scope and method
 
