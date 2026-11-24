@@ -21,6 +21,7 @@
 #include "ps_device.h"
 #include "ps_logic.h"
 #include "ps_packet.h"
+#include "ps_portal.h"
 #include "ps_record.h"
 
 // Design choices.
@@ -34,6 +35,8 @@ static const uint32_t SEND_TIMEOUT_MS = 200;
 static const uint32_t PAIR_REQ_EVERY_MS = 200;
 static const uint16_t WS_PORT = 81;
 static const uint32_t LAB_JOIN_WAIT_MS = 12000;  // a phone hotspot can take several seconds
+static const char* const PORTAL_SSID = "NIVA-GaitGuard-AP";
+static const uint16_t PORTAL_TIMEOUT_S = 180;
 
 static NivaAcquisition acq;
 static bool imuAvailable = false;
@@ -71,6 +74,7 @@ static uint32_t lastRateAt = 0;
 // Lab mode.
 static WebSocketsServer* ws = nullptr;
 static WiFiManager* wm = nullptr;
+static char portalPass[PS_PORTAL_PASS_LEN + 1] = {0};  // set while the setup portal is open; serial only
 static bool mdnsStarted = false;
 static NivaContactQueue frameEvents;
 static uint32_t frameTareGen = 0;
@@ -345,6 +349,11 @@ static void printInfo() {
   if (psInfoJson(PsRole::INSOLE, psBootId, psMac, psBatteryPercent(), "hub", psCfg.peerSet, psCfg.peer, json, sizeof(json)) > 0) {
     psPrintLine(json);
   }
+  // Lab frames flood the serial log, so the setup-portal password is repeated
+  // here, while the portal is open. Serial only: not in BLE info, WebSocket or frames.
+  if (wm != nullptr && portalPass[0] != '\0' && wm->getConfigPortalActive()) {
+    psPrintNote("setup portal \"%s\", password %s", PORTAL_SSID, portalPass);
+  }
 }
 
 static size_t buildStatus(char* json, size_t cap, uint32_t now) {
@@ -489,6 +498,38 @@ static void handleLine(const char* line) {
 
 // ------------------------------------------------------------- lab mode ---
 
+// Opens the Wi-Fi setup portal (PR #8 review, M1). It is protected by a
+// per-device password (ps_portal.h), printed on serial only. WiFiManager also
+// registers a firmware upload (/update, and /u for the POST); both routes are
+// removed, so a phone on the portal can only set Wi-Fi credentials. If they
+// cannot be removed the portal is closed again.
+static void openSetupPortal() {
+  if (!psLabPortalPassword(portalPass, sizeof(portalPass))) {
+    psPrintNote("lab: setup portal not opened, no password could be stored. Set the network by serial: wifi <ssid> <password>");
+    return;
+  }
+  wm->setConfigPortalBlocking(false);
+  wm->setConfigPortalTimeout(PORTAL_TIMEOUT_S);
+  wm->setShowInfoUpdate(false);
+  wm->startConfigPortal(PORTAL_SSID, portalPass);  // false in non-blocking mode, even when it started
+  if (!wm->getConfigPortalActive()) {
+    memset(portalPass, 0, sizeof(portalPass));
+    psPrintNote("lab: setup portal did not start");
+    return;
+  }
+  const bool noUpdate = wm->server && wm->server->removeRoute("/update");
+  const bool noUpload = wm->server && wm->server->removeRoute("/u", HTTP_POST);
+  if (!noUpdate || !noUpload) {
+    wm->stopConfigPortal();
+    memset(portalPass, 0, sizeof(portalPass));
+    psPrintNote("lab: setup portal closed again, the firmware-upload routes could not be removed (/update %s, /u %s)",
+                noUpdate ? "removed" : "kept", noUpload ? "removed" : "kept");
+    return;
+  }
+  psPrintNote("lab: setup portal \"%s\" open for %u s, password %s; firmware upload routes removed", PORTAL_SSID,
+              (unsigned)PORTAL_TIMEOUT_S, portalPass);
+}
+
 static void startLab() {
   wm = new WiFiManager();
   ws = new WebSocketsServer(WS_PORT);
@@ -504,9 +545,8 @@ static void startLab() {
     while (WiFi.status() != WL_CONNECTED && millis() - t0 < LAB_JOIN_WAIT_MS) delay(100);
   }
   psPrintWifi("lab");
-  wm->setConfigPortalBlocking(false);
-  wm->setConfigPortalTimeout(180);
-  wm->startConfigPortal("NIVA-GaitGuard-AP", "gaitguard123");
+  // The setup portal is only for a board that has no network to join.
+  if (!staConnected()) openSetupPortal();
   ws->begin();
   ws->onEvent([](uint8_t, WStype_t type, uint8_t* payload, size_t length) {
     if (type != WStype_TEXT) return;

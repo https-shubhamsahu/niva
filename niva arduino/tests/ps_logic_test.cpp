@@ -21,6 +21,7 @@
 #include "ps_match.h"
 #include "ps_offset.h"
 #include "ps_packet.h"
+#include "ps_portal.h"
 #include "ps_record.h"
 #include "ps_ringlog.h"
 #include "ps_stride.h"
@@ -972,6 +973,52 @@ static void testBleLimits() {
   CHECK(psAckLimit(false, c.uptoSeq, 0) == c.uptoSeq);  // serial: the request stands
 }
 
+// PR #8 review M1: the setup portal's password is made per device, never fixed.
+static uint32_t portalRngState = 1;
+static uint32_t portalRng() {  // xorshift32, stands in for esp_random()
+  uint32_t x = portalRngState;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  return portalRngState = x;
+}
+
+static void testPortalPassword() {
+  static_assert(PS_PORTAL_PASS_LEN >= 8 && PS_PORTAL_PASS_LEN <= 63, "WPA2 length");
+  char a[PS_PORTAL_PASS_LEN + 1], b[PS_PORTAL_PASS_LEN + 1];
+  portalRngState = 12345;
+  CHECK(psMakePortalPassword(portalRng, a, sizeof(a)));
+  CHECK(strlen(a) == PS_PORTAL_PASS_LEN && psPortalPasswordValid(a));
+  CHECK(psMakePortalPassword(portalRng, b, sizeof(b)));   // next draw: a different password
+  CHECK(strcmp(a, b) != 0 && psPortalPasswordValid(b));
+  // Every character of the alphabet turns up, and nothing outside it does.
+  bool seen[sizeof(PS_PORTAL_ALPHABET)] = {false};
+  bool onlyAlphabet = true;
+  for (int i = 0; i < 400; ++i) {
+    char p[PS_PORTAL_PASS_LEN + 1];
+    psMakePortalPassword(portalRng, p, sizeof(p));
+    for (size_t k = 0; k < PS_PORTAL_PASS_LEN; ++k) {
+      const char* at = strchr(PS_PORTAL_ALPHABET, p[k]);
+      if (at == nullptr) onlyAlphabet = false; else seen[at - PS_PORTAL_ALPHABET] = true;
+    }
+  }
+  bool all = true;
+  for (size_t k = 0; k + 1 < sizeof(PS_PORTAL_ALPHABET); ++k) all = all && seen[k];
+  CHECK(onlyAlphabet && all);
+  CHECK(strchr(PS_PORTAL_ALPHABET, '0') == nullptr && strchr(PS_PORTAL_ALPHABET, 'O') == nullptr &&
+        strchr(PS_PORTAL_ALPHABET, '1') == nullptr && strchr(PS_PORTAL_ALPHABET, 'I') == nullptr);
+  // Refused: no generator, no room. A short buffer is never half filled in as a password.
+  char tiny[PS_PORTAL_PASS_LEN];
+  CHECK(!psMakePortalPassword(nullptr, a, sizeof(a)) && !psMakePortalPassword(portalRng, tiny, sizeof(tiny)));
+  // Whatever NVS holds must have come from this generator; the old fixed
+  // password, an empty string (which would open the access point) and
+  // wrong lengths are all replaced.
+  CHECK(!psPortalPasswordValid("gaitguard123") && !psPortalPasswordValid("") && !psPortalPasswordValid(nullptr));
+  CHECK(!psPortalPasswordValid("ABCDEFGHJKM") && !psPortalPasswordValid("ABCDEFGHJKMNP"));
+  CHECK(!psPortalPasswordValid("ABCDEFGHJKM0") && !psPortalPasswordValid("ABCDEFGHJKMO"));
+  CHECK(psPortalPasswordValid("ABCDEFGHJKMN"));
+}
+
 int main() {
   testJson();
   testCommands();
@@ -989,6 +1036,7 @@ int main() {
   testImuValidity();
   testInsoleRx();
   testBleLimits();
+  testPortalPassword();
   printf("ps_logic_test: %d checks, %d failed\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

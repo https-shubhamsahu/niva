@@ -13,6 +13,7 @@
 #include <stdarg.h>
 
 #include "esp_timer.h"
+#include "ps_portal.h"
 #include "ps_record.h"
 
 PsConfig psCfg;
@@ -145,6 +146,25 @@ size_t psWifiStoredSsid(char* out, size_t cap) {
   out[n] = '\0';
   memset(&conf, 0, sizeof(conf));
   return n;
+}
+
+static uint32_t espRandom32() { return esp_random(); }
+
+bool psLabPortalPassword(char* out, size_t cap) {
+  if (out == nullptr || cap < PS_PORTAL_PASS_LEN + 1) return false;
+  char pw[PS_PORTAL_PASS_LEN + 8] = {0};
+  prefs.getString("labpw", pw, sizeof(pw));
+  if (!psPortalPasswordValid(pw)) {
+    // None yet (or something this firmware did not write): make one and keep it.
+    if (!psMakePortalPassword(espRandom32, pw, sizeof(pw))) return false;
+    if (prefs.putString("labpw", pw) != strlen(pw)) {
+      memset(pw, 0, sizeof(pw));
+      return false;
+    }
+  }
+  memcpy(out, pw, PS_PORTAL_PASS_LEN + 1);
+  memset(pw, 0, sizeof(pw));
+  return true;
 }
 
 void psPrintWifi(const char* event) {

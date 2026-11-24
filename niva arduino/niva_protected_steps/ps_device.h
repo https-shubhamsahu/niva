@@ -70,6 +70,13 @@ bool psWifiStore(const char* ssid, const char* pass);
 size_t psWifiStoredSsid(char* out, size_t cap);  // "" if none
 void psPrintWifi(const char* event);              // {"t":"wifi",...} on serial
 
+// Password of the lab-mode setup portal (ps_portal.h): made from esp_random()
+// on first use, kept in NVS under "labpw". Call it with the radio on, so the
+// random numbers are true ones. Returns false if no valid password could be
+// made and stored; the portal must then stay closed (an empty password would
+// leave the access point open).
+bool psLabPortalPassword(char* out, size_t cap);
+
 // BOOT button. Returns 1 for a short press, 2 for a long press, 0 otherwise.
 int psButtonPoll();
 
