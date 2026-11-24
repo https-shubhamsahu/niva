@@ -59,6 +59,9 @@ uint32_t psNowMs();  // u32 ms since boot (PROTOCOL.md device time)
 // Serial: returns a complete line (without the newline) or nullptr.
 const char* psSerialPoll();
 void psPrintLine(const char* s);          // one JSON line
+// psPrintNote formats into a buffer this size and cuts longer text. The
+// longest note is the status line with eight 10-digit counters (about 205).
+static const size_t PS_NOTE_MAX = 256;
 void psPrintNote(const char* fmt, ...)    // "# ..." human-readable line
     __attribute__((format(printf, 1, 2)));
 
@@ -111,6 +114,7 @@ uint8_t psEspNowChannel();
 bool psEspNowAddPeer(const uint8_t mac[6]);
 bool psEspNowSend(const uint8_t mac[6], const uint8_t* data, size_t len);
 bool psEspNowReceive(PsRxPacket& out);
+uint32_t psEspNowRxDropped();  // packets lost since boot because the receive queue was full
 // Result of the last send: -1 none yet, 0 failed, 1 acknowledged. Reading clears it.
 int psEspNowTakeSendResult();
 

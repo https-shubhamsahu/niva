@@ -521,6 +521,16 @@ static void testRecords() {
   CHECK(json(g) == "{\"t\":\"gap\",\"seq\":1204,\"boot\":\"9f3a1c2b\",\"ms\":4580000,\"reason\":\"log_full\"}");
   g.lost = 512;
   CHECK(json(g) == "{\"t\":\"gap\",\"seq\":1204,\"boot\":\"9f3a1c2b\",\"ms\":4580000,\"reason\":\"log_full\",\"lost\":512}");
+  // Review m3: packets lost to a full receive queue. Each reason has its own
+  // text (the default branch used to answer "imu_fault" for anything new).
+  PsRecord gq = rec(PsRecType::GAP, 1204, 4580000);
+  gq.reason = PsGapReason::RADIO_QUEUE;
+  CHECK(json(gq) == "{\"t\":\"gap\",\"seq\":1204,\"boot\":\"9f3a1c2b\",\"ms\":4580000,\"reason\":\"radio_queue\"}");
+  PsRecord gr = gq, gi = gq;
+  gr.reason = PsGapReason::REBOOT;
+  gi.reason = PsGapReason::IMU_FAULT;
+  CHECK(json(gr).find("\"reason\":\"reboot\"") != std::string::npos);
+  CHECK(json(gi).find("\"reason\":\"imu_fault\"") != std::string::npos);
   PsRecord p = rec(PsRecType::INSOLE, 7, 8);
   p.event = PsInsoleEvent::PAIRED; p.batt = PS_BATT_NONE; p.hasId = true;
   const uint8_t id[6] = {0x0A, 0x1B, 0x2C, 0x3D, 0x4E, 0x5F};
@@ -531,7 +541,7 @@ static void testRecords() {
   CHECK(json(c) == "{\"t\":\"contact\",\"seq\":9,\"boot\":\"9f3a1c2b\",\"ms\":10,\"late\":true,\"val\":\"VALID\"}");
 
   // Binary round trip and torn-record detection.
-  const PsRecord all[] = {s, u, y, i, g, p, c};
+  const PsRecord all[] = {s, u, y, i, g, gq, p, c};
   for (const PsRecord& r : all) {
     uint8_t b[PS_REC_BYTES];
     psRecordPack(r, b);

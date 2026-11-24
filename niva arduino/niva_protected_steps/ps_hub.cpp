@@ -68,6 +68,7 @@ static uint32_t backlogLastSeq = 0;
 // Highest record seq notified on the current BLE connection; an `ack` over BLE
 // may not free anything above it (psAckLimit). Zero until a record is sent.
 static uint32_t bleNotifiedSeq = 0;
+static uint32_t rxDroppedLogged = 0;  // psEspNowRxDropped() as of the last gap record
 static char oob[4][160];  // error / backlog_end messages waiting for Records
 static uint8_t oobCount = 0;
 static uint32_t lastStatusAt = 0;
@@ -398,6 +399,38 @@ static size_t buildStatus(char* json, size_t cap) {
   return psHubStatusJson(s, json, cap);
 }
 
+// Everything the loop does with the radio and the stride queue. The serial
+// backlog calls it between batches: it used to block the loop for as long as
+// the print took, so the 16-slot ESP-NOW queue filled, packets the radio had
+// already acknowledged were dropped, and strides turned U (PR #8 review, m3).
+static void serviceRadioAndStrides(uint32_t now) {
+  PsRxPacket rx;
+  for (int i = 0; i < 8 && psEspNowReceive(rx); ++i) handlePacket(rx);
+
+  PsMatchOut out;
+  HubStrideMsg m;
+  while (xQueueReceive(strideQueue, &m, 0) == pdTRUE) {
+    const bool unknown = PsMatcher::unknownAt(insoleView(), m.imuValid, matcher.params());
+    float pk = m.peakDps;
+    if (pk < 0) pk = 0;
+    if (pk > 65535) pk = 65535;
+    matcher.addStride(m.tMs, (uint16_t)pk, homeFlag, unknown, out);
+    drainMatcher(out);
+  }
+  if (!matcherDeferred(now)) {
+    matcher.poll(now, out);
+    drainMatcher(out);
+  }
+
+  // A full receive queue loses packets for good (see onEspNowRecv): say so.
+  const uint32_t dropped = psEspNowRxDropped();
+  if (dropped != rxDroppedLogged) {
+    psPrintNote("radio queue overflow: %lu packet(s) from the insole lost", (unsigned long)(dropped - rxDroppedLogged));
+    rxDroppedLogged = dropped;
+    logGap(PsGapReason::RADIO_QUEUE);
+  }
+}
+
 static void serialBacklog(uint32_t from) {
   if (!fsOk) { sendError("backlog", "no_storage"); return; }
   logBook.flush(psNowMs());
@@ -412,6 +445,7 @@ static void serialBacklog(uint32_t from) {
       if (psRecordToJson(recs[i], json, sizeof(json)) > 0) psPrintLine(json);
       last = recs[i].seq;
     }
+    serviceRadioAndStrides(psNowMs());  // a long print must not stall the radio side
   }
   if (psBacklogEndJson(last, json, sizeof(json)) > 0) psPrintLine(json);
 }
@@ -532,9 +566,16 @@ static void handleCommand(const PsCommand& c, bool fromBle) {
       psPrintWifi(c.wifiSsid[0] ? "saved" : "forgotten");
       psPrintNote("stored for lab mode in the insole role; the hub only scans and never joins");
       return;
-    case PsCmdType::HELP:
-      psPrintNote("ankle hub commands: role ankle|insole, pair [<insole mac>], unpair, axis +x|-x|+y|-y|+z|-z, channel <1-13>, home <ssid>|none, time <epoch_ms>, backlog [from_seq], ack <seq>, wifi <ssid> [<password>]|none, status, info, reboot; or PROTOCOL.md JSON");
+    case PsCmdType::HELP: {
+      // Two lines, each checked against the note buffer at compile time (the
+      // one-line text was 246 characters and was cut off).
+      static const char kHelp1[] = "ankle hub commands: role ankle|insole, pair [<insole mac>], unpair, axis +x|-x|+y|-y|+z|-z, channel <1-13>, home <ssid>|none, time <epoch_ms>";
+      static const char kHelp2[] = "more: backlog [from_seq], ack <seq>, wifi <ssid> [<password>]|none, status, info, reboot; or the JSON commands of PROTOCOL.md";
+      static_assert(sizeof(kHelp1) <= PS_NOTE_MAX && sizeof(kHelp2) <= PS_NOTE_MAX, "help text longer than the note buffer");
+      psPrintNote("%s", kHelp1);
+      psPrintNote("%s", kHelp2);
       return;
+    }
     case PsCmdType::REBOOT:
       if (fsOk) logBook.flush(psNowMs());
       ESP.restart();
@@ -672,23 +713,7 @@ void psHubLoop() {
     handleCommand(c, false);
   }
 
-  PsRxPacket rx;
-  for (int i = 0; i < 8 && psEspNowReceive(rx); ++i) handlePacket(rx);
-
-  PsMatchOut out;
-  HubStrideMsg m;
-  while (xQueueReceive(strideQueue, &m, 0) == pdTRUE) {
-    const bool unknown = PsMatcher::unknownAt(insoleView(), m.imuValid, matcher.params());
-    float pk = m.peakDps;
-    if (pk < 0) pk = 0;
-    if (pk > 65535) pk = 65535;
-    matcher.addStride(m.tMs, (uint16_t)pk, homeFlag, unknown, out);
-    drainMatcher(out);
-  }
-  if (!matcherDeferred(now)) {
-    matcher.poll(now, out);
-    drainMatcher(out);
-  }
+  serviceRadioAndStrides(now);
 
   if (psCfg.peerSet && insole.checkLost(now, pairedAtMs)) logInsole(PsInsoleEvent::LOST, false);
   if (imuFaultPending) {

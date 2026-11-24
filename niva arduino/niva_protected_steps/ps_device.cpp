@@ -101,7 +101,7 @@ const char* psSerialPoll() {
 void psPrintLine(const char* s) { Serial.println(s); }
 
 void psPrintNote(const char* fmt, ...) {
-  char buf[200];
+  char buf[PS_NOTE_MAX];
   va_list args;
   va_start(args, fmt);
   vsnprintf(buf, sizeof(buf), fmt, args);
@@ -359,6 +359,7 @@ void psDeepSleep() {
 
 static QueueHandle_t rxQueue = nullptr;
 static volatile int sendResult = -1;
+static volatile uint32_t rxDropped = 0;  // packets the queue had no room for
 
 static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
   if (rxQueue == nullptr || info == nullptr || len <= 0 || len > (int)PS_PKT_MAX) return;
@@ -368,8 +369,14 @@ static void onEspNowRecv(const esp_now_recv_info_t* info, const uint8_t* data, i
   memcpy(p.data, data, (size_t)len);
   p.rxMs = psNowMs();
   p.rssi = info->rx_ctrl ? (int8_t)info->rx_ctrl->rssi : 0;
-  xQueueSend(rxQueue, &p, 0);  // full queue: dropped, the sender retries
+  // Full queue: the packet is lost for good. The radio acknowledged it before
+  // this callback ran, so the sender (the insole deletes contacts on that
+  // acknowledgement) does not resend. It is counted; the hub writes a gap
+  // record for it (ps_hub.cpp).
+  if (xQueueSend(rxQueue, &p, 0) != pdTRUE) rxDropped = rxDropped + 1;
 }
+
+uint32_t psEspNowRxDropped() { return rxDropped; }
 
 static void onEspNowSent(const esp_now_send_info_t* info, esp_now_send_status_t status) {
   (void)info;

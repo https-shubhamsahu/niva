@@ -15,7 +15,10 @@
 enum class PsRecType : uint8_t { STRIDE = 1, SYNC = 2, INSOLE = 3, GAP = 4, CONTACT = 5 };
 
 enum class PsInsoleEvent : uint8_t { HEARTBEAT = 0, PAIRED = 1, LOST = 2, BATTERY_LOW = 3, UNPAIRED = 4 };
-enum class PsGapReason : uint8_t { LOG_FULL = 0, REBOOT = 1, IMU_FAULT = 2 };
+// RADIO_QUEUE is not in PROTOCOL.md v1: the hub's ESP-NOW receive queue was
+// full and packets from the insole were lost (apps that do not know a reason
+// read it as "other").
+enum class PsGapReason : uint8_t { LOG_FULL = 0, REBOOT = 1, IMU_FAULT = 2, RADIO_QUEUE = 3 };
 
 static const int16_t PS_DT_NULL = INT16_MIN;
 static const size_t PS_REC_BYTES = 32;
@@ -147,6 +150,7 @@ inline const char* psGapReasonText(PsGapReason g) {
   switch (g) {
     case PsGapReason::LOG_FULL: return "log_full";
     case PsGapReason::REBOOT: return "reboot";
+    case PsGapReason::RADIO_QUEUE: return "radio_queue";
     default: return "imu_fault";
   }
 }
