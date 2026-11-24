@@ -57,7 +57,7 @@ static uint32_t scanStartedAt = 0, nextScanAt = 0, scanEndedAt = 0;
 static bool scanEverEnded = false;
 
 // Pairing window (long press or "pair" without an id).
-static uint32_t pairWindowUntil = 0;
+static PsDeadline pairWindow;  // armed while the window is open (PsDeadline: ps_logic.h)
 static uint32_t pairedAtMs = 0;
 
 // BLE streaming.
@@ -218,7 +218,7 @@ static void setPaired(const uint8_t mac[6]) {
     insole.resetLink();
   }
   pairedAtMs = psNowMs();
-  pairWindowUntil = 0;
+  pairWindow.clear();
   logInsole(PsInsoleEvent::PAIRED, true);
 }
 
@@ -239,7 +239,7 @@ static void handlePacket(const PsRxPacket& rx) {
   const bool fromPaired = psCfg.peerSet && memcmp(rx.mac, psCfg.peer, 6) == 0;
 
   if (p.type == PsPktType::PAIR_REQ) {
-    const bool windowOpen = pairWindowUntil != 0 && (int32_t)(pairWindowUntil - psNowMs()) > 0;
+    const bool windowOpen = pairWindow.pending(psNowMs());
     if (fromPaired || windowOpen) {
       if (!fromPaired) setPaired(rx.mac);
       psEspNowAddPeer(rx.mac);
@@ -466,7 +466,7 @@ static void handleCommand(const PsCommand& c, bool fromBle) {
         setPaired(c.mac);
         psPrintNote("paired with insole %02X%02X%02X%02X%02X%02X", c.mac[0], c.mac[1], c.mac[2], c.mac[3], c.mac[4], c.mac[5]);
       } else {
-        pairWindowUntil = psNowMs() + PS_PAIR_WINDOW_MS;
+        pairWindow.set(psNowMs(), PS_PAIR_WINDOW_MS);
         psPrintNote("pairing window open for %lu s: long-press the insole button", (unsigned long)(PS_PAIR_WINDOW_MS / 1000));
       }
       return;
@@ -702,13 +702,13 @@ void psHubLoop() {
 
   const int b = psButtonPoll();
   if (b == 2) {
-    pairWindowUntil = now + PS_PAIR_WINDOW_MS;
+    pairWindow.set(now, PS_PAIR_WINDOW_MS);
     psPrintNote("pairing window open for %lu s", (unsigned long)(PS_PAIR_WINDOW_MS / 1000));
   }
 
   // LED: fast blink while pairing, on while a phone is connected. The pod's
   // red LED shows an IMU that is not VALID.
-  const bool pairing = pairWindowUntil != 0 && (int32_t)(pairWindowUntil - now) > 0;
+  const bool pairing = pairWindow.pending(now);  // every pass: an expired window is cleared at once
   nivaBoardStatusLed(pairing ? ((now / 125) & 1) : psBleConnected());
   nivaBoardFaultLed(imuState != (uint8_t)PsVal::VALID);
 

@@ -10,6 +10,33 @@
 #include "ps_types.h"
 
 // ---------------------------------------------------------------------------
+// A deadline on the wrapping uint32 millisecond clock (PR #8 review, m2).
+// (int32_t)(at - now) is right only while the two are less than 2^31 ms
+// (24.9 days) apart. A deadline that is simply left behind therefore reads as
+// "still to come" 24.9 days after it passed, and "not set" stored as 0 reads
+// as expired for 24.9 days and then pending for the next 24.9. `armed` is
+// cleared the first time the deadline is found expired, so a stale value is
+// never compared again. Call pending() on every loop pass, before any early
+// return, so that first look happens within 2^31 ms of the expiry.
+// ---------------------------------------------------------------------------
+struct PsDeadline {
+  uint32_t at = 0;
+  bool armed = false;
+
+  void set(uint32_t now, uint32_t afterMs) {
+    at = now + afterMs;
+    armed = true;
+  }
+  void clear() { armed = false; }
+
+  // True while the deadline is still in the future. Clears itself on expiry.
+  bool pending(uint32_t now) {
+    if (armed && (int32_t)(at - now) <= 0) armed = false;
+    return armed;
+  }
+};
+
+// ---------------------------------------------------------------------------
 // Home flag (PROTOCOL.md): 1 if the configured SSID or BSSID was seen at
 // RSSI > -85 dBm in the latest scan, 0 if not, null if not configured.
 // ---------------------------------------------------------------------------
@@ -134,7 +161,7 @@ public:
     _inFlight = 0;
     _busy = false;
     _retryMs = kRetryMinMs;
-    _nextTryMs = 0;
+    _retry.clear();
     _failStreak = 0;
   }
 
@@ -157,7 +184,8 @@ public:
 
   // True if a contacts packet should be sent now; fills `p` (contacts only).
   bool due(uint32_t nowMs, PsPacket& p) {
-    if (_busy || _n == 0 || (int32_t)(nowMs - _nextTryMs) < 0) return false;
+    const bool waiting = _retry.pending(nowMs);  // first, so an expired wait is cleared whatever else is true
+    if (_busy || _n == 0 || waiting) return false;
     p.type = PsPktType::CONTACTS;
     p.n = _n < PS_PKT_MAX_CONTACTS ? _n : PS_PKT_MAX_CONTACTS;
     for (uint8_t i = 0; i < p.n; ++i) {
@@ -178,10 +206,10 @@ public:
       _head = (uint8_t)((_head + k) % kCapacity);
       _n = (uint8_t)(_n - k);
       _retryMs = kRetryMinMs;
-      _nextTryMs = nowMs;
+      _retry.clear();
       _failStreak = 0;
     } else {
-      _nextTryMs = nowMs + _retryMs;
+      _retry.set(nowMs, _retryMs);
       _retryMs = _retryMs * 2 > kRetryMaxMs ? kRetryMaxMs : _retryMs * 2;
       if (_failStreak < 255) _failStreak++;
     }
@@ -196,7 +224,8 @@ private:
   PsPktContact _q[kCapacity];
   uint8_t _n = 0, _head = 0, _inFlight = 0;
   bool _busy = false;
-  uint32_t _retryMs = kRetryMinMs, _nextTryMs = 0, _dropped = 0;
+  uint32_t _retryMs = kRetryMinMs, _dropped = 0;
+  PsDeadline _retry;  // armed while a failed send is being waited out
   uint8_t _failStreak = 0;
 };
 

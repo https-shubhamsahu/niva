@@ -973,6 +973,62 @@ static void testBleLimits() {
   CHECK(psAckLimit(false, c.uptoSeq, 0) == c.uptoSeq);  // serial: the request stands
 }
 
+// PR #8 review m2: deadlines on the wrapping millisecond clock. A comparison
+// like (int32_t)(at - now) is right for 2^31 ms (24.9 days) only, so a
+// deadline stored as 0, or left behind after it passed, reads as pending again
+// once the uptime gets that far.
+static void testDeadlines() {
+  const uint32_t HALF = 0x80000000u;
+  PsDeadline d;
+  // Never set: not pending at any uptime, including past 2^31 ms.
+  CHECK(!d.pending(0) && !d.pending(HALF + 5) && !d.pending(4000000000u));
+  // Set: pending until exactly the deadline.
+  d.set(100, 50);
+  CHECK(d.pending(100) && d.pending(149) && !d.pending(150));
+  // Once found expired it stays expired, however late it is looked at again.
+  CHECK(!d.pending(150 + HALF + 10) && !d.pending(150 + 2 * (HALF - 1)));
+  d.set(5000, 10);  // set() re-arms
+  CHECK(d.pending(5009) && !d.pending(5010));
+  d.set(1, 1000);
+  d.clear();
+  CHECK(!d.pending(2));
+  // A deadline that wraps past 2^32.
+  d.set(4294967290u, 20);  // at = 14
+  CHECK(d.pending(4294967295u) && d.pending(13) && !d.pending(14));
+  // Looked at once per second for 100 days, a deadline set at t = 0 is pending
+  // for its 30 s and never again.
+  d.set(0, 30000);
+  bool stale = false;
+  for (uint64_t t = 0; t < 100ULL * 24 * 3600 * 1000; t += 1000) {
+    if (d.pending((uint32_t)t) && t >= 30000) stale = true;
+  }
+  CHECK(!stale);
+
+  // The insole outbox waits out a failed send with a deadline; after a success
+  // or a reset it must send at any uptime.
+  PsOutbox o;
+  PsPacket p;
+  o.reset();
+  o.push(1, 5);
+  CHECK(o.due(1000, p));
+  o.sent(true, 1000);
+  o.push(2, 6);
+  CHECK(o.due(1000 + HALF + 5, p));  // 2^31 ms after the last success
+  o.sent(true, 1000 + HALF + 5);
+  o.reset();                         // at a large uptime (unpair, then pair again)
+  o.push(3, 7);
+  CHECK(o.due(3000000000u, p) && p.n == 1);
+  o.sent(false, 3000000000u);        // the wait itself is unchanged: 20 ms, then 40
+  CHECK(!o.due(3000000000u + 19, p) && o.due(3000000000u + 20, p));
+  o.sent(true, 3000000000u + 20);
+  o.push(4, 8);
+  CHECK(o.due(100, p));
+  o.sent(false, 100);                // a wait is running...
+  o.reset();                         // ...and the outbox is reset (unpair)
+  o.push(5, 9);
+  CHECK(o.due(100 + HALF + 50, p));  // the old wait must not come back 24.9 days later
+}
+
 // PR #8 review M1: the setup portal's password is made per device, never fixed.
 static uint32_t portalRngState = 1;
 static uint32_t portalRng() {  // xorshift32, stands in for esp_random()
@@ -1037,6 +1093,7 @@ int main() {
   testInsoleRx();
   testBleLimits();
   testPortalPassword();
+  testDeadlines();
   printf("ps_logic_test: %d checks, %d failed\n", checks, failures);
   return failures == 0 ? 0 : 1;
 }

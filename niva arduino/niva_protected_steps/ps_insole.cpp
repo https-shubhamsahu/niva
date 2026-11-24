@@ -62,10 +62,11 @@ static uint32_t pairUntil = 0, nextPairReqAt = 0;
 // Tare.
 static bool explicitTarePending = false;  // the running tare was asked for
 static bool autoTareRunning = false;
-static uint32_t stableSince = 0, nextAutoTareAt = 0;
+static uint32_t stableSince = 0;
+static PsDeadline nextAutoTare;  // armed while an auto-tare is held off (PsDeadline: ps_logic.h)
 
 // Validity tracking.
-static uint32_t degradedUntil = 0;
+static PsDeadline degraded;      // armed while the DEGRADED hold runs
 static uint32_t lastDroppedTotal = 0;
 static uint32_t lastTareGen = 0;
 static NivaAcqStats lastStats = {0, 0, 0, 0, 0, 0, 0};
@@ -106,10 +107,12 @@ static void serviceTail(uint32_t now) {
 }
 
 static PsVal currentVal(uint32_t now) {
+  // Looked at first, so an expired hold is cleared even while the insole is INVALID.
+  const bool held = degraded.pending(now);
   if (acq.validity() != NivaAcqValidity::valid) return PsVal::INVALID;
   // No insert, a shorted tail or an unknown insert: the insole cannot measure.
   if (tail.state != NivaTail::NOT_SENSED && tail.state != NivaTail::OK) return PsVal::INVALID;
-  if ((int32_t)(degradedUntil - now) > 0) return PsVal::DEGRADED;
+  if (held) return PsVal::DEGRADED;
   return PsVal::VALID;
 }
 
@@ -134,13 +137,13 @@ static void updateDegraded(uint32_t now) {
   const uint32_t dropped = s.eventsDropped + outbox.dropped() + frameEvents.dropped();
   if (dropped > lastDroppedTotal) {
     lastDroppedTotal = dropped;
-    degradedUntil = now + DEGRADED_HOLD_MS;
+    degraded.set(now, DEGRADED_HOLD_MS);
   }
   if (now - lastRateAt >= 1000) {
     const NivaAcqStats st = acq.stats();
     const uint32_t fsr = st.fsrSamples - lastStats.fsrSamples;
     const uint32_t elapsed = now - lastRateAt;
-    if (lastRateAt != 0 && fsr * 1000 < MIN_FSR_PER_SEC * elapsed) degradedUntil = now + DEGRADED_HOLD_MS;
+    if (lastRateAt != 0 && fsr * 1000 < MIN_FSR_PER_SEC * elapsed) degraded.set(now, DEGRADED_HOLD_MS);
     lastStats = st;
     lastRateAt = now;
   }
@@ -297,6 +300,8 @@ static void serviceContacts(uint32_t now) {
 // ----------------------------------------------------------------- tare ---
 
 static void serviceTare(uint32_t now) {
+  // Looked at on every pass, before any early return (see PsDeadline).
+  const bool autoTareHeldOff = nextAutoTare.pending(now);
   NivaTareReport rep;
   if (acq.takeTareReport(rep)) {
     if (autoTareRunning) {
@@ -309,7 +314,7 @@ static void serviceTare(uint32_t now) {
       }
       if (worst >= 0) {
         acq.invalidate();
-        nextAutoTareAt = now + AUTO_TARE_RETRY_MS;
+        nextAutoTare.set(now, AUTO_TARE_RETRY_MS);
         psPrintNote("auto-tare rejected: channel %d is %.0f counts from the reference (loaded?); retrying in %lu s",
                     worst, (double)worstDiff, (unsigned long)(AUTO_TARE_RETRY_MS / 1000));
         return;
@@ -332,7 +337,7 @@ static void serviceTare(uint32_t now) {
   // signal agrees with the last explicit tare (a tare under load would hide
   // every later contact).
   if (psCfg.lab || !psCfg.refSet || autoTareRunning || explicitTarePending) return;
-  if (acq.validity() != NivaAcqValidity::uncalibrated || (int32_t)(now - nextAutoTareAt) < 0) return;
+  if (acq.validity() != NivaAcqValidity::uncalibrated || autoTareHeldOff) return;
   if (!acq.loadStable()) { stableSince = 0; return; }
   if (stableSince == 0) stableSince = now ? now : 1;
   if (now - stableSince >= AUTO_TARE_STABLE_MS) {
@@ -623,7 +628,7 @@ void psInsoleSetup() {
   if (psCfg.peerSet) psEspNowAddPeer(psCfg.peer);
   outbox.reset();
   psBleBegin(false, psCfg.lab);
-  nextAutoTareAt = psNowMs() + 2000;
+  nextAutoTare.set(psNowMs(), 2000);
   printInfo();
   if (!psCfg.refSet) psPrintNote("no tare reference yet: unload the insole and send 'tare' (or short-press BOOT)");
   if (!psCfg.peerSet) psPrintNote("no hub paired: 'pair <hub mac>' or long-press BOOT with the hub's pairing window open");
@@ -647,7 +652,7 @@ void psInsoleLoop() {
   if (!psCfg.lab) updateDegraded(now);  // lab mode: the frame consumes the piezo peak
   else {
     const uint32_t dropped = frameEvents.dropped() + outbox.dropped();
-    if (dropped > lastDroppedTotal) { lastDroppedTotal = dropped; degradedUntil = now + DEGRADED_HOLD_MS; }
+    if (dropped > lastDroppedTotal) { lastDroppedTotal = dropped; degraded.set(now, DEGRADED_HOLD_MS); }
   }
 
   const PsVal v = currentVal(now);
