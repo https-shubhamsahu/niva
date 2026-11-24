@@ -1,6 +1,6 @@
 # PCBWay order, November 2026: Niva ankle-hub set (Rev C.2)
 
-One PCBWay order for a complete ankle-hub set: three bare PCBs and the printed parts. It replaces the Rev C.1 pod quote **W1032027AS1M1**. Shubham asks PCBWay to move the sponsorship (and the $30 credit) to this quote. Nothing has been ordered or paid.
+One PCBWay order for a complete ankle-hub set: three bare PCBs and the printed parts. It replaces the Rev C.1 pod quote **W1032027AS1M1**. Shubham asks PCBWay to move the sponsorship, a $30 credit, to this quote. Nothing has been ordered or paid.
 
 **Updated 9 Nov 2026 (evening):** the files below include the fixes from a full design review ([VERIFICATION-2026-11-09.md](VERIFICATION-2026-11-09.md)). This order is for first articles to bring up on the bench. Production needs a Rev C.3, which waits on the bench results and is listed in the report.
 
@@ -20,6 +20,8 @@ Status words used below:
 | P1 | Pod Rev C.2 | `NIVA-RevC2-protected-steps/electronics-C2-working/exports/pcb/fab-PROTOTYPE-PCBWAY/NIVA-pod-C2/NIVA-pod-C2-PCBWay-gerbers.zip` | 5 | 4 | 34 × 48 | 1.0 | ENIG | 5/5 mil (0.15 mm track, 0.127 mm space) | 0.2 mm (126 vias, 0.5 mm pad) | Ready |
 | P2 | Battery cartridge strip, Rev C.2 | `NIVA-3D-engineering-prototype/electronics/cartridge/exports/pcb/fab-PROTOTYPE-PCBWAY/NIVA-cartridge/NIVA-cartridge-PCBWay-gerbers.zip` | 5 | 2 | 3.4 × 30 | 0.8 | **Lead-free HASL** (budget choice, 14 Nov; design finish is ENIG) | 5/5 mil (0.2 mm track, 0.15 mm space) | 0.3 mm (3 vias, 0.6 mm pad) | Ready |
 | P3 | Charging dock, Rev C.2 | `NIVA-3D-engineering-prototype/electronics/dock/exports/pcb/fab-PROTOTYPE-PCBWAY/NIVA-dock/NIVA-dock-PCBWay-gerbers.zip` | 5 | 2 | 58 × 56 | 1.6 | **Lead-free HASL** (budget choice, 14 Nov) | 5/5 mil (0.2 mm track, 0.15 mm space) | 0.3 mm (11 vias, 0.6 mm pad; 4 plated slots 0.6 × 1.2) | Ready |
+
+**What gets ordered:** the KiCad Gerbers in the three zips above. The EasyEDA files under `NIVA-3D-engineering-prototype/electronics/dock/easyeda/` exist only for the EasyEDA Spark entry; do not upload them to PCBWay.
 
 **Pod Gerbers re-released 24 Nov 2026:** the five pod silk legends were thickened from 0.12 to 0.15 mm (review finding 9); only the two silkscreen files and the zip changed. Upload the zip in `~/Downloads/pcbway-C2-upload/`. Details in the pod's `STATUS.txt`.
 
@@ -49,8 +51,8 @@ Status words used below:
 
 | # | Closed on 9 Nov | Still open |
 |---|---|---|
-| P1 | J2 on Ø2.08 mm pads for Mill-Max 0900-0, **regrouped** into a P+ pair and a P- pair so the lid plates are 5.5 mm apart (were 0.94); vias out of the J2 and U4 pads; U1 EPAD paste halved; U1 = ESP32-C3-MINI-1-N4X (N4 is NRND); C4 = 1 µF; bottom silk NIVA REV C.2. KiCad 10.0.7: DRC 0 errors, 0 unconnected; ERC 0 errors. | 21 open vias left in U1 GND pads (order plugged vias or fill before PCBA). Rev C.3 items: TX-burst brown-out, ESD on J3/J1/button, analog standby current, Kelvin gauge sense. Re-read ADI land 90-0065. Antenna range test. 2.4 mm web at the antenna notch. No firmware yet. |
-| P2 | Polarity silk (+ T - on J1, - - + + on J2) and corrected lead-order text; located by new cup end stops and lid posts. F1 = Bourns MF-PSMF035X-2. The cell PCM (EEMB spec) allows 0.3 A constant and 0.8 A for 3 s; F1 holds 0.30 A at 40 °C and trips by 0.75 A. Lead gauge AWG28 per the EEMB spec, and the pads fit it. DRC 0 errors; ERC 0 errors, 0 warnings. | F1 adds 0.25–1.2 Ω, which is 88–420 mV at a 0.35 A radio burst: measure VBAT sag; MF-PSMF050X-2 is the fallback. The spec read is for the no-NTC cell variant; no IEC 62133-2 / UN 38.3 evidence yet. A tripped F1 runs at about 0.5 W next to the cell. ENIG wear under the dock pins. PCBWay may want the 3.4 mm strip panelised. |
+| P1 | J2 on Ø2.08 mm pads for Mill-Max 0900-0, **regrouped** into a P+ pair and a P- pair so the lid plates are 5.5 mm apart (were 0.94); vias out of the J2 and U4 pads; U1 EPAD paste halved; U1 = ESP32-C3-MINI-1-N4X (N4 is NRND); C4 = 1 µF; bottom silk NIVA REV C.2. KiCad 10.0.7: DRC 0 errors, 0 unconnected; ERC 0 errors. | 21 open vias left in U1 GND pads (order plugged vias or fill before PCBA). Rev C.3 items: TX-burst brown-out, ESD on J3/J1/button, analog standby current, Kelvin gauge sense. Re-read ADI land 90-0065. Antenna range test. 2.4 mm web at the antenna notch. Firmware: `niva arduino/niva_protected_steps/` compiles for the pod; it has not run on a pod. |
+| P2 | Polarity silk (+ T - on J1, - - + + on J2) and corrected lead-order text; located by new cup end stops and lid posts. F1 = Bourns MF-PSMF035X-2. The cell PCM (EEMB spec) allows 0.3 A constant and 0.8 A for 3 s; F1 holds 0.30 A at 40 °C and trips by 0.75 A. Lead gauge AWG28 per the EEMB spec, and the pads fit it. DRC 0 errors; ERC 0 errors, 0 warnings. | F1 adds 0.25–1.2 Ω, which is 88–420 mV at a 0.35 A radio burst: measure VBAT sag; MF-PSMF050X-2 is the fallback. The spec read is for the no-NTC cell variant; no IEC 62133-2 / UN 38.3 evidence yet. A tripped F1 runs at about 0.5 W next to the cell. Wear of the cartridge pads under the dock pins, now on lead-free HASL (ENIG stays the design finish). PCBWay may want the 3.4 mm strip panelised. |
 | P3 | J2 = 3 × Mill-Max 0900-0 on Ø2.08 mm pads; dock well floor lowered 0.83 mm so the pins reach the pads at rated travel. Review fixes: Bourns SMAJ5.0A TVS on VBUS, C1/C2 10 µF 0805, NTC window retuned to 3.7-41.2 °C (10k B3435; worst case 2.2-43.0 °C), MPNs for J1 (USB4125-GF-A-0190) and F1 (MF-NSMF050/24X-2). ERC 0 errors; DRC 0 errors, 0 unconnected. | No charge safety timer and no input OVP (MCP73831): Rev C.3 charger, attended charging until then. No NTC hysteresis (needs its own divider). Measure every pack NTC at incoming inspection (10 k ±3 %): several wrong values still charge at room temperature. Four plated USB-C slots for DFM. |
 
 **Rev C.1 pod set:** `NIVA-3D-engineering-prototype/electronics/exports/pcb/fab-PROTOTYPE-PCBWAY/NIVA-pod/` is marked superseded. Do not order it.
@@ -124,6 +126,6 @@ Per set of 5 boards, from the BOMs in each `exports/` folder:
    - the pod's antenna notch corners and the 2.4 mm web;
    - the 3.4 mm cartridge strip;
    - the 0.2 mm pod vias;
-   - the dock's two 0.6 × 1.2 mm plated USB-C slots.
+   - the dock's four 0.6 × 1.2 mm plated USB-C slots (four G85 records in the released PTH drill file).
 2. Get an independent schematic and layout review of the pod. None has been done.
-3. Ask PCBWay to move the sponsorship from W1032027AS1M1 to the new quote (Shubham).
+3. Ask PCBWay to move the $30 sponsorship credit from W1032027AS1M1 to the new quote (Shubham).

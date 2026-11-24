@@ -17,7 +17,7 @@ The module has 53 pads. Pads not listed in the GPIO table are power, ground or n
 | Pad | GPIO (module pin name) | Net | Connected to | Function | Boot / strap notes |
 |---|---|---|---|---|---|
 | 12 | GPIO0 (ADC1_CH0, XTAL_32K_P) | I2C_SDA | U6 MAX17048 SDA (pin 8); R5 4.7 kΩ to +3V3 | fuel-gauge I²C data | No 32 kHz crystal is fitted, so the XTAL function is unused |
-| 13 | GPIO1 (ADC1_CH1, XTAL_32K_N) | IMU_INT1 | U3 LSM6DSO32 INT1 (pin 4) | IMU interrupt (wake / data-ready) | as GPIO0 |
+| 13 | GPIO1 (ADC1_CH1, XTAL_32K_N) | IMU_INT1 | U3 LSM6DSO32 / LSM6DS3TR-C INT1 (pin 4) | IMU interrupt (wake / data-ready) | as GPIO0 |
 | 5 | GPIO2 (ADC1_CH2) | I2C_SCL | U6 SCL (pin 7); R4 4.7 kΩ to +3V3 | fuel-gauge I²C clock | strapping pin, must be high at reset: R4 holds it high (ELECTRICAL-REVIEW §3) |
 | 6 | GPIO3 (ADC1_CH3) | BUTTON | SW1 KMR2 to GND; R6 10 kΩ to +3V3 | user button, active low | — |
 | 18 | GPIO4 (ADC1_CH4) | SPI_SCK | U2 MCP3208 CLK (13); U3 SCL/SPC (13) | shared SPI clock | — |
@@ -50,7 +50,7 @@ All 15 GPIOs the module exposes (0–10, 18–21) are used. A new function needs
 | CH6 (7) | V33_HALF | +3V3 / 2 (R31/R32), read against VREF = VEXC | tail-fault monitor: normal reading 2048–2299, a tail short drives it toward full scale (ELECTRICAL-REVIEW §4) |
 | CH7 (8) | INSERT_ID | R30 10 kΩ from VEXC, ID resistor on the insert | insert ID: right medium 4.7 kΩ → code 1310, left medium 47 kΩ → 3378; open tail reads 4095 (ELECTRICAL-REVIEW §4) |
 
-**U3 LSM6DSO32 (±32 g IMU) on SPI, CS = GPIO10, INT1 = GPIO1.** INT2, OCS_Aux and SDO_Aux are unconnected; SDx and SCx (sensor-hub pins) are tied to GND, which gives the one ERC warning.
+**U3 LSM6DSO32, or the LSM6DS3TR-C fitted from 14 Nov (the firmware sets ±16 g on both), on SPI, CS = GPIO10, INT1 = GPIO1.** INT2, OCS_Aux and SDO_Aux are unconnected; SDx and SCx (sensor-hub pins) are tied to GND, which gives the one ERC warning.
 
 **U6 MAX17048 fuel gauge on I²C, SDA = GPIO0, SCL = GPIO2.** It is powered from VBAT (CELL and VDD), with CTG and QSTRT to GND and ALRT unconnected, which the ADI datasheet allows (see `STATUS-CLOSURE.md` §2). Its 7-bit address is 0x36 according to Espressif's `max17048` component README (components.espressif.com/components/espressif/max17048); confirm it in the datasheet's I²C section before relying on it.
 
@@ -68,7 +68,7 @@ The current prototype pins come from `startup/niva arduino/README.md` (both sket
 | FSR toe | GPIO35 | CH0 (P1 big toe) | as above |
 | (none) | — | CH3 (P4 lateral midfoot) | New fifth region. |
 | Piezo | GPIO36, peak-hold at 500 Hz | CH5 via the MCP6001 buffer and a 339 Hz filter | The filter and sample rate are still open (ELECTRICAL-REVIEW §4, E3 test). |
-| MPU6050 (I²C 0x68) | SDA 21 / SCL 22 | LSM6DSO32 on SPI, CS GPIO10, INT1 GPIO1 | New driver. The LSM6DSO32 accelerometer goes to ±32 g full scale (ST product title); the prototype MPU6050 is set to ±16 g (firmware README). |
+| MPU6050 (I²C 0x68) | SDA 21 / SCL 22 | LSM6DSO32 on SPI, CS GPIO10, INT1 GPIO1 | New driver. The firmware sets ±16 g full scale on both accepted parts, the same as the prototype MPU6050 (the LSM6DSO32 could go to ±32 g, ST's product title; the firmware does not use that range). |
 | SH1106 OLED | SDA 21 / SCL 22 | none | Status shows on the two LEDs and in the app. |
 | Status LED | GPIO2 | LED_R GPIO20, LED_G GPIO21 (both on = amber) | GPIO2 is now I2C_SCL. Do not drive it as an LED. |
 | Button (BOOT) | GPIO0 (`PS_PIN_BUTTON`) | BUTTON GPIO3 | GPIO0 is now I2C_SDA. |

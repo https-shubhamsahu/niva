@@ -50,6 +50,14 @@ for B in (3435,3950):
         c,h=trips(22e3*r5,46.4e3*r6,33.2e3*r7,19.6e3*r8,10e3*r25,B*b,v1,v2,ib=250e-9)
         cold.append(c);hot.append(h)
     print('  worst case cold %.2f..%.2f hot %.2f..%.2f'%(min(cold),max(cold),min(hot),max(hot)))
+print('--- fitted values (NIVA-dock-BOM.csv): R6=46.4k R7=31.6k R8=19.6k; the retune above used R7=33.2k ---')
+for B in (3435,3950):
+    print('B',B,'nominal', ['%.2f'%x for x in trips(R6=46.4e3,R7=31.6e3,R8=19.6e3,B=B)])
+    cold=[];hot=[]
+    for r5,r6,r7,r8,r25,b,v1,v2 in itertools.product((0.99,1.01),(0.99,1.01),(0.99,1.01),(0.99,1.01),(0.99,1.01),(0.99,1.01),(-9e-3,9e-3),(-9e-3,9e-3)):
+        c,h=trips(22e3*r5,46.4e3*r6,31.6e3*r7,19.6e3*r8,10e3*r25,B*b,v1,v2,ib=250e-9)
+        cold.append(c);hot.append(h)
+    print('  worst case cold %.2f..%.2f hot %.2f..%.2f'%(min(cold),max(cold),min(hot),max(hot)))
 # CMR check
 for vb in (5.25,5.0,4.75,4.5):
     print('VBUS',vb,'VTH_HI %.3f'%(vb*0.57),'CMR 25C %.2f full %.2f'%(vb-1.5,vb-2.0))

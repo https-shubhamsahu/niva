@@ -41,7 +41,8 @@ Passing KiCad ERC/DRC is not a design review. Still open:
     land but trips above the PCM's 0.8 A peak rating.
   - The EEMB spec read is for LP502030-PCM-LD (two leads, no NTC). The NTC variant the
     design names (-PCM-NTC-LD) needs its own spec: NTC value and third lead gauge.
-  - ENIG wear of the dock pads under the Mill-Max plungers: cycle test on the first article
+  - Wear of the three contact pads under the dock's Mill-Max plungers, on lead-free HASL for
+    the first articles (ENIG stays the design finish): cycle test on the first article
     (consider hard gold or ENEPIG for production, review C16).
   - A tripped F1 dissipates about 0.5 W about 1 mm from the pouch (C5): thermocouple test.
   - No IEC 62133-2 report, UN 38.3 summary or PCM over-current threshold for the cell (C8).

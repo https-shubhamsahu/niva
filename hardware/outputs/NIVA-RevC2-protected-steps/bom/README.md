@@ -2,6 +2,8 @@
 
 The line-by-line data is in `NIVA-pod-BOM-costed.csv`: MPN, supplier part number, URL, price breaks, minimum order quantity, stock and date checked.
 
+**Part change after this BOM was priced (14 Nov 2026):** U3 is fitted as the LSM6DS3TR-C (LCSC C967633, USD 1.3313 at 1 and 1.1562 at 10, 18,385 in stock on 14 Nov), not the LSM6DSO32TR. The U3 row in the CSV is marked `superseded` and its price cells, like the cost table below, are still the LSM6DSO32TR's of 3 November; nothing was recomputed. The KiCad export `../electronics-C2-working/exports/NIVA-pod-C2-BOM.csv` also still says LSM6DSO32TR, because the schematic symbol was not changed. The order list is `../../PCBWAY-ORDER-2026-11.md` (parts table, U3 row). The firmware accepts both parts.
+
 **How the prices were gathered (3 November 2026):**
 - Every price was taken from a supplier page fetched that day. Prices are in USD as the pages show them.
 - LCSC supplied every line except the C.2 J2 line, which is DigiKey.

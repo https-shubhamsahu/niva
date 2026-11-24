@@ -52,19 +52,19 @@ bash "niva arduino/tests/run_host_tests.sh"
 
 Libraries: NimBLE-Arduino 2.5.2, WiFiManager 2.0.17, WebSockets 2.7.2, ESP32 core 3.3.12.
 
-Results on 13 Nov 2026:
+Results on 24 Nov 2026 (after the PR #8 review fixes):
 
 | Build | Size | RAM | Warnings in this sketch |
 |---|---|---|---|
-| Pod | 1,526,251 bytes (48 % of 3 MB) | 59,688 bytes | 0 |
-| DevKit | 1,442,627 bytes (45 %) | 73,036 bytes | 0 |
+| Pod | 1,528,943 bytes (48 % of 3 MB) | 59,744 bytes | 0 |
+| DevKit | 1,444,707 bytes (45 %) | 73,076 bytes | 0 |
 
 The 21 warnings in each build are in WiFiManager.
 
 The host tests cover:
-- `ps_logic_test`: 259 checks;
+- `ps_logic_test`: 303 checks;
 - the contact detector and frame tests;
-- `board_logic_test`: MCP3208 frames, LSM6DSO32 settings and byte order, MAX17048 conversions, the tail classifier, the low-battery boot and running checks (51 checks).
+- `board_logic_test`: MCP3208 frames, LSM6DSO32 settings and byte order, MAX17048 conversions, the tail classifier, the low-battery boot and running checks (55 checks).
 
 **Flashing the pod:**
 - Use the TC2030 service jig on J3 (USB D+/D-, GPIO9, EN, 3V3, GND).

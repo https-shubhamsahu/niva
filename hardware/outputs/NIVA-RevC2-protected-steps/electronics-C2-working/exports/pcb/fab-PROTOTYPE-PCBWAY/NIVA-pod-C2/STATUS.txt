@@ -63,4 +63,5 @@ Passing KiCad ERC/DRC is not a design review. Still open (Rev C.3 unless noted):
   - Antenna: Espressif's 15 mm clearances cannot be met in a 42 mm pod; range test.
   - The web between the H1 hole and the notch is about 2.4 mm; ask PCBWay to confirm.
   - No independent review sign-off and no fabricator DFM report yet; read PCBWay's DFM
-    reply before paying. No firmware exists for this board yet.
+    reply before paying. Firmware exists (niva arduino/niva_protected_steps, compiles
+    for the pod) but has not run on a pod.
