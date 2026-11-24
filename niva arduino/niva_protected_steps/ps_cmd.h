@@ -391,8 +391,9 @@ inline bool psParseSerialLine(const char* line, PsCommand& cmd) {
 inline bool psCmdAllowedOverBle(PsCmdType t) { return t != PsCmdType::ROLE; }
 
 // The highest seq an `ack` may free. Over BLE that is the highest record the
-// hub has notified on the current connection, so a phone cannot free records
-// it was never sent. Over serial the request stands (the log still clamps it
+// hub has notified on the current connection. This stops a blind ack only: the
+// hub's own live records (a heartbeat, or the SYNC a Time write logs) raise
+// that number, so a stranger can still free the log. It is not protection. Over serial the request stands (the log still clamps it
 // to its own last seq).
 inline uint32_t psAckLimit(bool fromBle, uint32_t requested, uint32_t notifiedThisConnection) {
   return (fromBle && requested > notifiedThisConnection) ? notifiedThisConnection : requested;

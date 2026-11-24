@@ -11,7 +11,8 @@ library;
 /// The `validity` the frame reports, or `''` when it carries none.
 String frameValidity(Map<String, dynamic> frame) {
   final validity = frame['validity'];
-  return validity is String ? validity : '';
+  if (validity == null) return '';
+  return validity is String && validity.isNotEmpty ? validity : 'unknown';
 }
 
 /// True if the frame is a measurement: it has no `validity` field, or the

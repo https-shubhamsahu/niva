@@ -27,7 +27,11 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 // (firmware before 3 Nov 2026, and the CSV serial lines) count as measurements,
 // as they always did.
 export const frameValidity = (payload: Record<string, unknown>): string =>
-  typeof payload.validity === 'string' ? payload.validity : '';
+  payload.validity === undefined || payload.validity === null
+    ? ''
+    : typeof payload.validity === 'string' && payload.validity !== ''
+      ? payload.validity
+      : 'unknown';
 
 export const isMeasurementFrame = (payload: Record<string, unknown>): boolean =>
   payload.validity === undefined || payload.validity === null || payload.validity === 'valid';

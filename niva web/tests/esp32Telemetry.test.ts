@@ -45,5 +45,6 @@ test('a validity this app does not know is not a measurement', () => {
   assert.equal(isMeasurementFrame({ heel: 1, validity: 'something-new' }), false);
   assert.equal(isMeasurementFrame({ heel: 1, validity: 1 }), false);
   assert.equal(isMeasurementFrame({ heel: 1, validity: '' }), false);
-  assert.equal(frameValidity({ heel: 1, validity: 1 }), '');
+  assert.equal(frameValidity({ heel: 1, validity: 1 }), 'unknown');
+  assert.equal(frameValidity({ heel: 1, validity: '' }), 'unknown');
 });

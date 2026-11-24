@@ -47,7 +47,8 @@ void main() {
     test('returns the firmware text, or empty when there is none', () {
       expect(frameValidity(frame('uncalibrated')), 'uncalibrated');
       expect(frameValidity(frame()), '');
-      expect(frameValidity(frame(1)), '');
+      expect(frameValidity(frame(1)), 'unknown');
+      expect(frameValidity(frame('')), 'unknown');
     });
   });
 
