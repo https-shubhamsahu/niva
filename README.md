@@ -202,4 +202,8 @@ There's no application server or database. Your datasets stay in your browser (I
 | [`niva flutter/BACKEND_LOGIC.md`](./niva%20flutter/BACKEND_LOGIC.md) | Data contract and storage |
 | [`hardware/outputs/NIVA-3D-engineering-prototype/README.md`](./hardware/outputs/NIVA-3D-engineering-prototype/README.md) | Rev C.1 boards, CAD, renders, open items |
 
+## Licence
+
+Hardware designs are under [CERN-OHL-S-2.0](./hardware/LICENSE); firmware and software are under [MIT](./LICENSE). Details and exceptions: [`LICENSING.md`](./LICENSING.md).
+
 Niva is an engineering and research screening tool. It is not a medical diagnosis device.
