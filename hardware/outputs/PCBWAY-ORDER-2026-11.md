@@ -1,6 +1,6 @@
 # PCBWay order, November 2026: Niva ankle-hub set (Rev C.2)
 
-One PCBWay order for a complete ankle-hub set: three bare PCBs and the printed parts. It replaces the Rev C.1 pod quote **W1032027AS1M1**. Shubham asks PCBWay to move the sponsorship, a $30 credit, to this quote. Nothing has been ordered or paid.
+One PCBWay order for a complete ankle-hub set: three bare PCBs and the printed parts. It replaces the Rev C.1 pod quote **W1032027AS1M1**. **Ordered and paid 3 Dec 2026: one PCBWay order** (pod W1032027AS1M2, cartridge M3, dock M4, 5 of each; $75.04 boards + $11.55 shipping + $0.60 fee, less the $50 Tindie coupon; paid with the $30 sponsorship balance plus about $7.19). Do not reorder these boards. The printed parts in section 2 were not part of that order.
 
 **Updated 9 Nov 2026 (evening):** the files below include the fixes from a full design review ([VERIFICATION-2026-11-09.md](VERIFICATION-2026-11-09.md)). This order is for first articles to bring up on the bench. Production needs a Rev C.3, which waits on the bench results and is listed in the report.
 

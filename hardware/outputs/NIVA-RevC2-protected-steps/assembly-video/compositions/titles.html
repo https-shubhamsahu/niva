@@ -1,0 +1,43 @@
+<template>
+  <style>
+    #titles { position: absolute; inset: 0; pointer-events: none; }
+    #titles .t-block { position: absolute; left: 192px; }
+    #titles-open { bottom: 132px; }
+    #titles-end { top: 140px; max-width: 1180px; }
+    #titles .t-name { display: block; font-family: "Inter", sans-serif; font-weight: 900; font-size: 132px; line-height: 0.95;
+      letter-spacing: -0.04em; color: #16203A; }
+    #titles .t-sub { display: block; margin-top: 22px; font-family: "Inter", sans-serif; font-weight: 400; font-size: 44px;
+      line-height: 1.2; color: #3F4860; }
+    #titles .t-end { display: block; font-family: "Inter", sans-serif; font-weight: 700; font-size: 64px; line-height: 1.1;
+      letter-spacing: -0.025em; color: #16203A; }
+    #titles .t-end + .t-end { margin-top: 8px; font-weight: 400; color: #3F4860; }
+    /* vertical cut: all text at the bottom of the safe band, the subject above it */
+    [data-orient="v"] [data-composition-id="titles"] #titles .t-block { left: 72px; right: 150px; max-width: none; }
+    [data-orient="v"] [data-composition-id="titles"] #titles-open, [data-orient="v"] [data-composition-id="titles"] #titles-end { top: auto; bottom: 690px; }
+    [data-orient="v"] [data-composition-id="titles"] #titles .t-name { font-size: 140px; white-space: nowrap; }
+    [data-orient="v"] [data-composition-id="titles"] #titles .t-sub { font-size: 52px; }
+    [data-orient="v"] [data-composition-id="titles"] #titles .t-end { font-size: 72px; }
+  </style>
+  <div id="titles" data-composition-id="titles">
+    <div id="titles-open" class="clip t-block" data-start="0" data-duration="3.6">
+      <div class="t-in"><span class="t-name">Niva Rev C.2</span><span class="t-sub">Three boards and how they go together</span></div>
+    </div>
+    <div id="titles-end" class="clip t-block" data-start="107.98" data-duration="5.92">
+      <div class="t-in"><span class="t-end">The pod and the dock never touch.</span><span class="t-end">The cartridge carries the power.</span></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      const open = document.querySelector('#titles-open .t-in'), end = document.querySelector('#titles-end .t-in');
+      const os = parseFloat(document.getElementById('titles-open').dataset.start), od = parseFloat(document.getElementById('titles-open').dataset.duration);
+      const es = parseFloat(document.getElementById('titles-end').dataset.start);
+      // landscape fades the title in at 0.3 s; the vertical cut has it on frame 0 (the reel's thumbnail and hook)
+      if (document.documentElement.dataset.orient === 'v') tl.set(open, { opacity: 1, y: 0 }, 0);
+      else tl.fromTo(open, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, os + 0.3);
+      tl.fromTo(open, { opacity: 1 }, { opacity: 0, duration: 0.35, ease: 'power1.in', immediateRender: false }, os + od - 0.4);
+      tl.fromTo(end, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, es);
+      window.__timelines["titles"] = tl;
+    })();
+  </script>
+</template>

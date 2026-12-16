@@ -1,0 +1,98 @@
+{
+ "provider": "elevenlabs",
+ "voice": "SAz9YHcvj6GT2YYXdXww",
+ "lang": "en",
+ "bgm": {
+  "mode": "none"
+ },
+ "lines": [
+  {
+   "id": "v01",
+   "text": "This is Niva, revision C point two. Three bare boards from PCB Way, hand-soldered from each bill of materials."
+  },
+  {
+   "id": "v02",
+   "text": "The pod board is the brain: an E S P thirty-two C three radio, a motion sensor, an eight-channel A D C, and a battery gauge."
+  },
+  {
+   "id": "v03",
+   "text": "Underneath, four spring pins point down to the battery: one positive pair, one negative pair."
+  },
+  {
+   "id": "v04",
+   "text": "The cartridge strip is only three point four millimetres wide. It just carries power, through a polyfuse."
+  },
+  {
+   "id": "v05",
+   "text": "Its underside has three pads, positive, temperature and negative, six millimetres apart, for the dock."
+  },
+  {
+   "id": "v06",
+   "text": "The dock board takes U S B C power, protects it, and charges the cell, with three spring pins pointing up."
+  },
+  {
+   "id": "v07",
+   "text": "Step one: the battery cartridge."
+  },
+  {
+   "id": "v08",
+   "text": "The strip goes on the floor of the cup, pads down, over three small windows."
+  },
+  {
+   "id": "v09",
+   "text": "The cell is soldered to the strip, and pushed against the wall."
+  },
+  {
+   "id": "v10",
+   "text": "Two brass plates, positive and negative, are wired from the strip."
+  },
+  {
+   "id": "v11",
+   "text": "Then the lid is bonded shut, so the cartridge can't be opened."
+  },
+  {
+   "id": "v12",
+   "text": "Step two: the pod."
+  },
+  {
+   "id": "v13",
+   "text": "The board drops onto the ledges, and takes two small screws."
+  },
+  {
+   "id": "v14",
+   "text": "A gasket, the light window and the button go in, and the cover closes with four screws."
+  },
+  {
+   "id": "v15",
+   "text": "The cartridge slides in from the back. The four pins press on its brass plates, and that powers the pod."
+  },
+  {
+   "id": "v16",
+   "text": "A rubber blank closes the cable opening."
+  },
+  {
+   "id": "v17",
+   "text": "The cradle sits on the ankle strap, and the pod slides down its rails,"
+  },
+  {
+   "id": "v18",
+   "text": "until it clicks. Now the cradle hides the cartridge screw, so nobody can charge a pod while it's worn."
+  },
+  {
+   "id": "v19",
+   "text": "Step three: charging."
+  },
+  {
+   "id": "v20",
+   "text": "The dock board sits on standoffs, under the top."
+  },
+  {
+   "id": "v21",
+   "text": "Only the bare cartridge fits. It clicks in, three pins touch its pads, and the amber light means it's charging."
+  },
+  {
+   "id": "v22",
+   "text": "The pod and the dock never touch. The cartridge carries the power."
+  }
+ ]
+}

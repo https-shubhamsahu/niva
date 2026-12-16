@@ -1,0 +1,7 @@
+Niva Rev C.2 is three boards, and this is how they'll go together. The bare boards are ordered from PCBWay and we'll solder them by hand.
+
+The pod board has an ESP32-C3, a motion sensor, an 8-channel ADC and a battery gauge. The battery isn't in the pod. It sits in a sealed cartridge, held in by one M2x6 screw, with two brass plates 5.5 mm apart. To charge it you pull the cartridge and click it into the USB-C dock, where 3 spring pins land on its pads. The pod and the dock never touch.
+
+Every step comes from our assembly doc: cartridge, pod, dock.
+
+#hardware #esp32 #pcb #pcbway

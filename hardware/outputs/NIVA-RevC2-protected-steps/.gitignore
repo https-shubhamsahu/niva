@@ -1,0 +1,6 @@
+# Assembly film: renders and tool caches are rebuilt; the stock music track is not ours to publish
+assembly-video*/renders/
+assembly-video*/.hyperframes/
+assembly-video*/.media/
+assembly-video*/assets/bgm/
+assembly-video*/node_modules/
