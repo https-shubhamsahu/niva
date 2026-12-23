@@ -31,6 +31,10 @@ class TelemetryController extends StateNotifier<TelemetryState> {
   StreamSubscription<Esp32ConnectionState>? _socketSub;
   StreamSubscription<Esp32ConnectionState>? _bleSub;
   Timer? _flushTimer;
+  Timer? _staleTimer;
+
+  /// When the link opened or last delivered a frame, on [clock].
+  int? _lastHeardMs;
 
   final List<TelemetrySample> _pendingSamples = [];
   Map<String, dynamic>? _lastSocketPacket;
@@ -55,6 +59,8 @@ class TelemetryController extends StateNotifier<TelemetryState> {
     _socketSub = socket.stateStream.listen(_onSocketState);
     _bleSub = ble.stateStream.listen(_onBleState);
     _flushTimer = Timer.periodic(const Duration(seconds: 1), (_) => _flush());
+    _staleTimer = Timer.periodic(
+        const Duration(milliseconds: 500), (_) => _updateStale());
     state = state.copyWith(datasetCount: repository.sampleCount);
   }
 
@@ -93,6 +99,9 @@ class TelemetryController extends StateNotifier<TelemetryState> {
 
   void _onTransportState(
       Esp32ConnectionState connectionState, TelemetrySource source) {
+    if (connectionState.isConnected && !state.isConnected) {
+      _lastHeardMs = clock.nowMs;
+    }
     state = state.copyWith(
       isConnected: connectionState.isConnected,
       isConnecting: connectionState.isConnecting,
@@ -100,7 +109,11 @@ class TelemetryController extends StateNotifier<TelemetryState> {
       clearConnectionError: connectionState.error == null,
       activeUrl: connectionState.activeUrl,
       lastMessageAt: connectionState.lastMessageAt,
+      // A link that is down says nothing about the insole: do not carry the
+      // last verdict over to whatever connects next.
+      measurementValidity: connectionState.isConnected ? null : 'unknown',
     );
+    _updateStale();
 
     final packetMap = connectionState.latestPacket;
     if (packetMap == null) return;
@@ -117,6 +130,9 @@ class TelemetryController extends StateNotifier<TelemetryState> {
     }
 
     final arrivedMs = clock.nowMs;
+    // Every frame counts here, so a calibrating insole does not look stale.
+    _lastHeardMs = arrivedMs;
+    _updateStale();
     final deviceMs = (packetMap['deviceTimestampMs'] as num?)?.toInt();
     if (deviceMs != null) {
       _clockSync.observe(deviceMs: deviceMs, phoneMs: arrivedMs);
@@ -143,13 +159,24 @@ class TelemetryController extends StateNotifier<TelemetryState> {
     _publishContactEvents(packetMap['events'], arrivedMs);
   }
 
+  /// Marks the stream stale when the link is open but silent (e.g. the insole
+  /// lost power and the socket has not noticed yet).
+  void _updateStale() {
+    final last = _lastHeardMs;
+    final isStale = state.isConnected &&
+        (last == null ||
+            clock.nowMs - last > telemetryStaleAfter.inMilliseconds);
+    if (isStale != state.isStale) state = state.copyWith(isStale: isStale);
+  }
+
   void _publishContactEvents(Object? rawEvents, int arrivedMs) {
     if (rawEvents is! List || !_contactEvents.hasListener) return;
     for (final raw in rawEvents) {
       final event = ContactEvent.parse(raw);
       if (event == null) continue;
       final phoneMs = _clockSync.toPhone(event.deviceMs) ?? arrivedMs;
-      _contactEvents.add(TimedContactEvent(event, phoneMs > arrivedMs ? arrivedMs : phoneMs));
+      _contactEvents.add(
+          TimedContactEvent(event, phoneMs > arrivedMs ? arrivedMs : phoneMs));
     }
   }
 
@@ -206,6 +233,7 @@ class TelemetryController extends StateNotifier<TelemetryState> {
     _socketSub?.cancel();
     _bleSub?.cancel();
     _flushTimer?.cancel();
+    _staleTimer?.cancel();
     _contactEvents.close();
     super.dispose();
   }

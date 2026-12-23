@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_theme.dart';
 
-/// Pulsing dot + label used in the dashboard header - green/pulsing when a
-/// live or simulated stream is flowing, gray otherwise.
+/// Pulsing dot + label - green/pulsing when a live stream is flowing, gray
+/// otherwise.
 class ConnectionBadge extends StatefulWidget {
   final bool isLive;
   final String label;
@@ -79,7 +79,7 @@ class _ConnectionBadgeState extends State<ConnectionBadge> with SingleTickerProv
           ),
         ),
         const SizedBox(width: 6),
-        Text(widget.label, style: theme.textTheme.labelSmall),
+        Flexible(child: Text(widget.label, style: theme.textTheme.labelSmall)),
       ],
     );
   }

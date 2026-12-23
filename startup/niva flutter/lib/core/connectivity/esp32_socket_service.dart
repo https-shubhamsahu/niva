@@ -92,13 +92,28 @@ class Esp32SocketService {
     return withTarget.toString();
   }
 
+  /// Drops the current socket (if any) without triggering a reconnect: the
+  /// subscription is cancelled first, so its onDone never fires.
+  void _closeChannel() {
+    _subscription?.cancel();
+    _subscription = null;
+    _channel?.sink.close();
+    _channel = null;
+  }
+
   void connect() {
     _manuallyDisconnected = false;
     _reconnectTimer?.cancel();
+    // A repeat connect() (retry, or a second tap) replaces the old socket
+    // instead of opening a parallel one that would deliver every frame twice.
+    _closeChannel();
 
     final activeUrl = _resolveActiveUrl();
     _emit(_state.copyWith(
-        isConnecting: true, activeUrl: activeUrl, clearError: true));
+        isConnected: false,
+        isConnecting: true,
+        activeUrl: activeUrl,
+        clearError: true));
 
     try {
       final channel = WebSocketChannel.connect(Uri.parse(activeUrl));
@@ -110,8 +125,10 @@ class Esp32SocketService {
       // `stream.listen`'s `onError`. Left unawaited, that rejection becomes
       // an unhandled exception instead of the "connection error" state below.
       channel.ready.then((_) {
+        if (!identical(_channel, channel)) return;
         _reconnectAttempt = 0;
       }).catchError((error) {
+        if (!identical(_channel, channel)) return;
         _emit(_state.copyWith(
           isConnected: false,
           isConnecting: false,
@@ -196,6 +213,7 @@ class Esp32SocketService {
     _reconnectAttempt = 0;
     _reconnectTimer?.cancel();
     await _subscription?.cancel();
+    _subscription = null;
     await _channel?.sink.close();
     _channel = null;
     _emit(_state.copyWith(isConnected: false, isConnecting: false));

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/providers/app_providers.dart';
+import '../../shared/widgets/connection_badge.dart';
 import '../../shared/widgets/rounded_card.dart';
 import '../../theme/app_theme.dart';
 
@@ -91,6 +92,8 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           Text('Device', style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 6),
+          ConnectionBadge(isLive: state.isLive, label: state.linkLabel),
           const SizedBox(height: 20),
           if (!_orientationDismissed) ...[
             _OrientationCard(
@@ -190,18 +193,20 @@ class _DeviceScreenState extends ConsumerState<DeviceScreen> {
                   const SizedBox(height: 10),
                   _ConnectionStatusRow(
                       activeUrl: state.activeUrl,
-                      lastMessageAt: state.lastMessageAt),
+                      lastMessageAt: state.lastMessageAt,
+                      isStale: state.isStale),
                   const SizedBox(height: 6),
                   Text(
-                    state.isMeasurementValid
-                        ? (state.imuClipped
-                            ? 'Instrument valid; IMU clipping is flagged in this frame.'
-                            : 'Instrument validity: valid')
-                        : 'Instrument validity: ${state.measurementValidity}. Tare unloaded before recording.',
+                    state.isStale
+                        ? 'Instrument validity: unknown while no data arrives.'
+                        : state.isMeasurementValid
+                            ? (state.imuClipped
+                                ? 'Instrument valid; IMU clipping is flagged in this frame.'
+                                : 'Instrument validity: valid')
+                            : 'Instrument validity: ${state.measurementValidity}. Tare unloaded before recording.',
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: state.isMeasurementValid
-                          ? AppColors.success
-                          : AppColors.warning,
+                      color:
+                          state.isLive ? AppColors.success : AppColors.warning,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -558,9 +563,12 @@ class _OrientationCard extends StatelessWidget {
 class _ConnectionStatusRow extends StatelessWidget {
   final String activeUrl;
   final DateTime? lastMessageAt;
+  final bool isStale;
 
   const _ConnectionStatusRow(
-      {required this.activeUrl, required this.lastMessageAt});
+      {required this.activeUrl,
+      required this.lastMessageAt,
+      required this.isStale});
 
   @override
   Widget build(BuildContext context) {
@@ -569,7 +577,8 @@ class _ConnectionStatusRow extends StatelessWidget {
         ?.copyWith(color: theme.textTheme.labelSmall?.color);
     final lastUpdateText = lastMessageAt == null
         ? 'No data yet'
-        : 'Last update: ${_formatTime(lastMessageAt!)}';
+        : 'Last update: ${_formatTime(lastMessageAt!)}'
+            '${isStale ? ' (stale: no data for over 2 s)' : ''}';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

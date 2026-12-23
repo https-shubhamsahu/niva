@@ -19,6 +19,23 @@ export interface NormalizedPressures {
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
+// What the insole firmware says about a WebSocket frame. Until an insole has
+// been tared it keeps streaming frames, but every channel is 0 and "validity"
+// is "calibrating" or "uncalibrated". Those zeros are not zero-load readings:
+// stored as live samples they look like a foot that is not loading the insole,
+// and the app's own tare would finish on them. Frames with no "validity" field
+// (firmware before 3 Nov 2026, and the CSV serial lines) count as measurements,
+// as they always did.
+export const frameValidity = (payload: Record<string, unknown>): string =>
+  payload.validity === undefined || payload.validity === null
+    ? ''
+    : typeof payload.validity === 'string' && payload.validity !== ''
+      ? payload.validity
+      : 'unknown';
+
+export const isMeasurementFrame = (payload: Record<string, unknown>): boolean =>
+  payload.validity === undefined || payload.validity === null || payload.validity === 'valid';
+
 // Firmware lines that should not be parsed as telemetry.
 const NON_DATA_PREFIXES = ['CALIBRATING', 'SYSTEM_', 'H,I,O,T'];
 

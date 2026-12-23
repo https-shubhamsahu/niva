@@ -203,12 +203,12 @@ Sharing endpoint to another device:
 
 This section is for first-time users with no networking background.
 
-Ready-to-flash firmware lives in `niva arduino/`:
+Ready-to-flash firmware lives in `startup/niva arduino/`:
 
-- Active hardware sketch: `niva arduino/niva_hardware/niva_hardware.ino` (WiFiManager, MPU6050, OLED)
-- Simpler hardcoded-WiFi sketch: `niva arduino/esp32_gaitguard_wifi_manager/esp32_gaitguard_wifi_manager.ino`
+- Active hardware sketch: `startup/niva arduino/niva_hardware/niva_hardware.ino` (WiFiManager, MPU6050, OLED)
+- Simpler hardcoded-WiFi sketch: `startup/niva arduino/esp32_gaitguard_wifi_manager/esp32_gaitguard_wifi_manager.ino`
 
-See `niva arduino/README.md` for libraries and pin map.
+See `startup/niva arduino/README.md` for libraries and pin map.
 
 ### What you are configuring
 

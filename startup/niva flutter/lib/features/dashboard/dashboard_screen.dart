@@ -7,6 +7,7 @@ import '../../core/providers/app_providers.dart';
 import '../../core/providers/telemetry_state.dart';
 import '../../shared/widgets/connection_badge.dart';
 import '../../shared/widgets/metric_tile.dart';
+import '../../shared/widgets/readings_notice.dart';
 import '../../shared/widgets/rounded_card.dart';
 import '../../theme/app_theme.dart';
 import 'widgets/foot_load_view.dart';
@@ -25,13 +26,15 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(telemetryControllerProvider);
     final metrics = state.metrics;
-    final showTiming = state.isConnected && state.isMeasurementValid;
+    final showTiming = state.isLive;
 
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
           _Header(state: state),
+          const SizedBox(height: 10),
+          const ReadingsNotice(),
           const SizedBox(height: 20),
           if (state.connectionError != null) ...[
             _NoticeCard(
@@ -49,6 +52,15 @@ class DashboardScreen extends ConsumerWidget {
               title: 'Connect the insole',
               message: 'Open the Device tab and connect over Bluetooth or Wi-Fi. '
                   'Then tare the insole while nothing is pressing on it.',
+            ),
+            const SizedBox(height: 16),
+          ] else if (state.isStale) ...[
+            const _NoticeCard(
+              icon: Icons.sensors_off_rounded,
+              color: AppColors.warning,
+              title: 'No data from the insole',
+              message: 'The link is open, but nothing has arrived for over 2 s. '
+                  'Check that the insole is powered on and in range.',
             ),
             const SizedBox(height: 16),
           ] else ...[
@@ -109,8 +121,8 @@ class _Header extends StatelessWidget {
         Text('Niva', style: theme.textTheme.headlineMedium),
         const SizedBox(height: 6),
         ConnectionBadge(
-          isLive: state.isConnected,
-          label: state.isConnected ? 'LIVE TELEMETRY' : 'NOT CONNECTED',
+          isLive: state.isLive,
+          label: state.linkLabel,
         ),
       ],
     );
@@ -214,14 +226,10 @@ class _TimingCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(gateText, style: theme.textTheme.bodySmall),
           const SizedBox(height: 14),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 2.1,
-            children: [
+          // Each row is as tall as its text, so no tile clips on a narrow phone
+          // or with large text.
+          _TileRows(
+            tiles: [
               MetricTile(
                 label: 'CADENCE',
                 value: shown(cadence == null ? null : '${cadence.round()} steps/min'),
@@ -287,6 +295,36 @@ class _DatasetStrip extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Metric tiles two to a row, both as tall as the taller one.
+class _TileRows extends StatelessWidget {
+  final List<Widget> tiles;
+  const _TileRows({required this.tiles});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < tiles.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: tiles[i]),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: i + 1 < tiles.length
+                        ? tiles[i + 1]
+                        : const SizedBox.shrink()),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

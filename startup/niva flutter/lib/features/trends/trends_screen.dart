@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/engine/gait_timing_engine.dart';
 import '../../core/providers/app_providers.dart';
+import '../../shared/widgets/connection_badge.dart';
+import '../../shared/widgets/readings_notice.dart';
 import '../../shared/widgets/rounded_card.dart';
 import '../../theme/app_theme.dart';
 
@@ -20,7 +22,7 @@ class TrendsScreen extends ConsumerWidget {
     // Watching the controller (rather than the engine Provider directly)
     // is what triggers a rebuild on every processed frame - the engine
     // object mutates in place and isn't observable on its own.
-    ref.watch(telemetryControllerProvider);
+    final state = ref.watch(telemetryControllerProvider);
     final engine = ref.read(gaitTimingEngineProvider);
     final cadence = engine.cadenceHistory;
     final contactMs =
@@ -37,6 +39,10 @@ class TrendsScreen extends ConsumerWidget {
             'Each point is one stride or one contact.',
             style: Theme.of(context).textTheme.bodyMedium,
           ),
+          const SizedBox(height: 6),
+          ConnectionBadge(isLive: state.isLive, label: state.linkLabel),
+          const SizedBox(height: 10),
+          const ReadingsNotice(),
           const SizedBox(height: 20),
           if (cadence.isEmpty && contactMs.isEmpty)
             const _EmptyState()

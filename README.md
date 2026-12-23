@@ -114,7 +114,7 @@ Install only what you need for the part you're running:
 - **Flutter:** Flutter SDK (Dart 3.3+)
 - **Firmware:** Arduino IDE (or another ESP32 Arduino toolchain) with ESP32 board support
 
-### Web dashboard (`niva web`)
+### Web dashboard (`startup/niva web`)
 
 ```bash
 cd "startup/niva web"
@@ -150,7 +150,7 @@ npm install
 npm start
 ```
 
-### Flutter app (`niva flutter`)
+### Flutter app (`startup/niva flutter`)
 
 ```bash
 cd "startup/niva flutter"
@@ -162,7 +162,7 @@ flutter run
 
 The ESP32 endpoint, relay URL and upload URL are runtime settings on the Device tab, not build-time env files.
 
-### Firmware (`niva arduino`)
+### Firmware (`startup/niva arduino`)
 
 Open a sketch in Arduino IDE, install the libraries listed in [`startup/niva arduino/README.md`](./startup/niva%20arduino/README.md) (WiFiManager, WebSockets, U8g2), select an ESP32 board and upload:
 
@@ -176,7 +176,7 @@ Open Serial Monitor at **115200** baud, note the printed IP, and point the Flutt
 - **Web:** React 19, TypeScript, Vite, Tailwind, Recharts, IndexedDB, Web Serial
 - **Flutter:** Riverpod, Hive, `web_socket_channel`, `fl_chart`
 - **Relay:** Node.js and `ws`
-- **Deploy:** GitHub Pages through [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml), which builds `niva web`
+- **Deploy:** GitHub Pages through [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml), which builds `startup/niva web`
 
 There's no application server or database. Your datasets stay in your browser (IndexedDB) or on your phone (Hive). CSV upload to an external research API is optional.
 
@@ -186,7 +186,7 @@ There's no application server or database. Your datasets stay in your browser (I
 |---|---|
 | `startup/niva arduino/` | ESP32 firmware: ADC acquisition, tare, IMU, OLED, Wi-Fi and WebSocket |
 | `startup/niva web/` | Clinician dashboard, biomechanics views, dataset export and upload, WebSocket relay |
-| `startup/niva flutter/` | Patient-facing app: dashboard, device pairing over WebSocket, insights, trends, CSV export |
+| `startup/niva flutter/` | Patient-facing app: live readings, balance tests, trends, insole connection over Bluetooth or Wi-Fi, CSV export |
 | `hardware/` | Rev C.1 prototype: FreeCAD pod and dock, KiCad 9 pod, cartridge, dock and insole flex, verification plan, Blender scenes. Not reviewed or released for fabrication. |
 | `aavishkar/` | Aavishkar 2026–27 research entry |
 | `sih-26213/`, `niva sakshi/` | SIH 2026, problem statement 26213 (Fit India balance tests) |
@@ -206,5 +206,9 @@ There's no application server or database. Your datasets stay in your browser (I
 | [`startup/niva flutter/DESIGN.md`](./startup/niva%20flutter/DESIGN.md) | Flutter design notes |
 | [`startup/niva flutter/BACKEND_LOGIC.md`](./startup/niva%20flutter/BACKEND_LOGIC.md) | Data contract and storage |
 | [`hardware/outputs/NIVA-3D-engineering-prototype/README.md`](./hardware/outputs/NIVA-3D-engineering-prototype/README.md) | Rev C.1 boards, CAD, renders, open items |
+
+## Licence
+
+Hardware designs are under [CERN-OHL-S-2.0](./hardware/LICENSE); firmware and software are under [MIT](./LICENSE). Details and exceptions: [`LICENSING.md`](./LICENSING.md).
 
 Niva is an engineering and research screening tool. It is not a medical diagnosis device.

@@ -1,0 +1,235 @@
+<template>
+  <style>
+    #stage { position: absolute; inset: 0; background: var(--ground, #F2EFE7); }
+    #stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  </style>
+  <div id="stage" data-composition-id="stage">
+    <canvas id="stage-canvas"></canvas>
+  </div>
+  <script>
+  (() => {
+    // 3D stage: every frame is drawn from timeline time in the hf-seek listener (no rAF clock).
+    const DURATION = 113.9; /*DURATION*/
+    const tl = gsap.timeline({ paused: true });
+    tl.set({}, {}, DURATION);
+    window.__timelines["stage"] = tl;
+
+    // Shot list. t = second the beat starts; ch/step = assembly state; the camera eases to v over TR seconds, then drifts.
+    /*BEATS:BEGIN*/
+    const BEATS = [
+      { ch: "boards", step: 0, push: 1.9, t: 0.0 },
+      { ch: "boards", step: 1, t: 8.47 },
+      { ch: "boards", step: 2, t: 16.7 },
+      { ch: "boards", step: 3, t: 23.03 },
+      { ch: "boards", step: 4, t: 29.91 },
+      { ch: "boards", step: 5, t: 36.56 },
+      { ch: "cart", step: 0, t: 42.45 },
+      { ch: "cart", step: 1, t: 45.41 },
+      { ch: "cart", step: 2, t: 50.43 },
+      { ch: "cart", step: 3, t: 54.25 },
+      { ch: "cart", step: 4, t: 59.21 },
+      { ch: "pod", step: 0, t: 62.42 },
+      { ch: "pod", step: 1, t: 65.06 },
+      { ch: "pod", step: 2, t: 69.25 },
+      { ch: "pod", step: 3, t: 70.5 },
+      { ch: "pod", step: 4, xray: true, t: 74.69 },
+      { ch: "pod", step: 5, t: 80.93 },
+      { ch: "pod", step: 6, t: 83.95 },
+      { ch: "pod", step: 7, t: 87.6 },
+      { ch: "dock", step: 0, t: 94.46 },
+      { ch: "dock", step: 1, t: 97.14 },
+      { ch: "dock", step: 2, t: 98.44 },
+      { ch: "dock", step: 3, xray: true, led: true, t: 101.68 },
+      { ch: "dock", step: 3, led: true, v: {"t": [32, 31, 40], "vt": [32, 31, -4], "d": 250, "dir": [0.75, 1, 0.95]}, t: 108.08 },
+      { ch: "dock", step: 3, t: 114.9 },
+    ];
+    /*BEATS:END*/
+    const TR = 1.2, DRIFT = 0.055;   // transition seconds; camera drift in radians per second
+    // Vertical cut (../assembly-video-vertical sets <html data-orient="v">): 1080x1920, boards stacked in a column,
+    // subject raised into the upper safe band (text lives at the bottom of the band), camera pulled back by DV.
+    // Dock on top of the column: a camera looking down sees ~2x further below its target than above, so the
+    // pod and strip shots keep the dock out of frame. In the vertical cut a view's vt replaces t and dv scales d.
+    const V = document.documentElement.dataset.orient === 'v', W = V ? 1080 : 1920, H = V ? 1920 : 1080, DV = V ? 1.7 : 1;
+    const BP = V ? { all: [0, -8, 0], pod: [-21, -36, 0], strip: [22, -36, 0], dock: [0, 76, 0] }
+                 : { all: [-4, -4, 0], pod: [-58, 0, 0], strip: [-14, 0, 0], dock: [42, 0, 0] };
+
+    let ready = false, renderAt = () => {};
+    const build = (async () => {
+      const THREE = await import('./lib/three/build/three.module.js');
+      const { GLTFLoader } = await import('./lib/three/examples/jsm/loaders/GLTFLoader.js');
+      const { STLLoader } = await import('./lib/three/examples/jsm/loaders/STLLoader.js');
+      const { RoomEnvironment } = await import('./lib/three/examples/jsm/environments/RoomEnvironment.js');
+
+      const canvas = document.getElementById('stage-canvas');
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+      const scene = new THREE.Scene();
+      scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8577, 0.9));
+      const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(120, 220, 160); scene.add(sun);
+      const camera = new THREE.PerspectiveCamera(28, W / H, 1, 6000);
+      if (V) camera.setViewOffset(W, H, 0, 360, W, H);           // subject centred near y 600, above the captions
+      else camera.setViewOffset(W, H, -150, 110, W, H);         // nudge the subject up-right, clear of the captions
+      const grid = new THREE.GridHelper(900, 90, 0xC4BDAC, 0xC4BDAC);
+      grid.material.transparent = true; grid.material.opacity = 0.55; scene.add(grid);
+
+      const cad2w = ([x, y, z]) => new THREE.Vector3(x, z, -y);   // CAD Z-up mm -> three Y-up
+      const cadRoot = () => { const g = new THREE.Group(); g.rotation.x = -Math.PI / 2; scene.add(g); return g; };
+      const M = {
+        navy:  () => new THREE.MeshStandardMaterial({ color: 0x22304F, roughness: .6 }),
+        grey:  () => new THREE.MeshStandardMaterial({ color: 0x8E9FB8, roughness: .55 }),
+        teal:  () => new THREE.MeshStandardMaterial({ color: 0x2E8C83, roughness: .85 }),
+        clear: () => new THREE.MeshPhysicalMaterial({ color: 0xEAF3FF, roughness: .08, transparent: true, opacity: .45 }),
+        brass: () => new THREE.MeshStandardMaterial({ color: 0xD8B04A, metalness: .9, roughness: .3 }),
+        cell:  () => new THREE.MeshStandardMaterial({ color: 0x9CA5B4, metalness: .35, roughness: .45 }),
+      };
+
+      const STL = ['01_RearHousing_R','02_FrontCover_R','03_BatteryCartridgeCup_R','04_BatteryCartridgeLid_R','07_Button_TPU_R',
+        '08_LightWindow_Clear_R','09_SeamGasket_TPU_R','ContactPlates_R','Cell_LP502030_MAXSIZE_R','13_AnkleCradle_R',
+        '15_TailBlank_TPU_R','16_AnkleSaddlePad_TPU','10_DockBase','11_DockTop','12_DockLightPipe_Clear','Cartridge_Cup',
+        'Cartridge_Lid','Cartridge_Cell_LP502030_MAXSIZE','Cartridge_LidPlates'];
+      const GEO = {}, GLB = {}, stl = new STLLoader(), gl = new GLTFLoader();
+      await Promise.all([
+        ...STL.map(n => stl.loadAsync(`assets/models/stl/${n}.stl`).then(g => { g.computeVertexNormals(); GEO[n] = g; })),
+        ...['pod', 'cartridge', 'dock'].map(n => gl.loadAsync(`assets/models/${n}.glb`).then(g => { GLB[n] = g.scene; })),
+      ]);
+      // As ordered from PCBWay: green mask, white silk, ENIG gold on the pod, lead-free HASL on the strip and dock.
+      for (const [n, hasl] of [['pod', false], ['cartridge', true], ['dock', true]])
+        for (const top of GLB[n].children[0].children) {
+          if (/^[A-Za-z]/.test(top.name)) continue;
+          top.traverse(o => {
+            if (!o.isMesh) return; const m = o.material, c = m.color;
+            if (m.transparent && c.r < .2) { m.color.set(0x0F5A34); m.metalness = 0; m.roughness = .35; m.opacity = .9; }
+            else if (m.transparent && c.r > .9) { m.metalness = 0; m.roughness = .8; m.transparent = false; m.opacity = 1; }
+            else if (c.r > .6 && c.b < .05) { if (hasl) m.color.set(0xAEB3BA); m.metalness = hasl ? .7 : .9; m.roughness = hasl ? .45 : .25; }
+            else { m.metalness = 0; m.roughness = .8; }
+          });
+        }
+      const mesh = (n, mat) => new THREE.Mesh(GEO[n], mat());
+      function board(n, [x, y, z]) {   // KiCad GLB: Y-up metres in the CAD frame (--user-origin 100x100mm)
+        const inner = GLB[n].clone(true); inner.scale.setScalar(1000); inner.rotation.x = Math.PI / 2;
+        const g = new THREE.Group(); g.add(inner); g.position.set(x, y, z); return g;
+      }
+      function part(obj, parent, o = {}) {
+        const p = { obj, enter: 0, from: [0, 0, 0], shell: false, ...o }; p.base = obj.position.clone();
+        parent.add(obj); obj.visible = false; return p;
+      }
+
+      // ---- chapters (same parts, offsets and order as the assembly viewer and PRINT-AND-ASSEMBLY.md) ----
+      const CH = {};
+      { const root = cadRoot(), pv = (obj, c, at) => { const g = new THREE.Group(); obj.position.sub(new THREE.Vector3(c[0], c[1], 0)); g.add(obj); g.position.set(...at); return g; };
+        const pod = part(pv(board('pod', [0, 0, 0]), [21, 30], BP.pod), root); pod.flip = [2];
+        const strip = part(pv(board('cartridge', [0, 0, 0]), [31.55, 23], BP.strip), root); strip.flip = [4];
+        const dock = part(pv(board('dock', [0, 0, 0]), [32, 31], BP.dock), root);
+        CH.boards = { root, parts: [pod, strip, dock], gridY: -1,
+          pose: (p, s) => ({ vis: true, off: [0, 0, 0], ry: (p.flip || []).includes(s) ? Math.PI : 0 }),
+          views: [ { t: BP.all, d: 330, dv: 1.12, dir: [0.1, 1, 0.6] }, { t: BP.pod, d: 165, dir: [0.25, 1, 0.8] }, { t: BP.pod, d: 165, dir: [0.25, 1, 0.8] },
+                   { t: BP.strip, d: 74, dir: [0.35, 1, 0.6] }, { t: BP.strip, d: 74, dir: [0.35, 1, 0.6] }, { t: BP.dock, d: 150, dv: 1.3, dir: [0.25, 1, 0.8] } ] }; }
+      { const root = cadRoot(), parts = [];
+        parts.push(part(mesh('03_BatteryCartridgeCup_R', M.navy), root, { shell: true }));
+        parts.push(part(board('cartridge', [0, 0, 1.0]), root, { enter: 1, from: [0, 0, 28] }));
+        parts.push(part(mesh('Cell_LP502030_MAXSIZE_R', M.cell), root, { enter: 2, from: [0, 0, 34] }));
+        parts.push(part(mesh('ContactPlates_R', M.brass), root, { enter: 3, from: [0, 0, 46] }));
+        parts.push(part(mesh('04_BatteryCartridgeLid_R', M.navy), root, { enter: 4, from: [0, 0, 40], shell: true }));
+        const v = { t: [21, 26, 6], d: 138, dir: [0.55, 1, 0.9] };
+        CH.cart = { root, parts, gridY: -1.5, views: [v, v, v, v, v] }; }
+      { const root = cadRoot(), pod = new THREE.Group(), parts = []; root.add(pod);
+        parts.push(part(mesh('01_RearHousing_R', M.navy), pod, { shell: true }));
+        parts.push(part(board('pod', [0, 0, 11.8]), pod, { enter: 1, from: [0, 0, 28] }));
+        parts.push(part(mesh('09_SeamGasket_TPU_R', M.teal), pod, { enter: 2, from: [0, 0, 36], shell: true }));
+        parts.push(part(mesh('08_LightWindow_Clear_R', M.clear), pod, { enter: 3, from: [0, 0, 43] }));
+        parts.push(part(mesh('07_Button_TPU_R', M.teal), pod, { enter: 3, from: [0, 0, 43] }));
+        parts.push(part(mesh('02_FrontCover_R', M.grey), pod, { enter: 3, from: [0, 0, 56], shell: true }));
+        for (const [n, m] of [['03_BatteryCartridgeCup_R', M.navy], ['Cell_LP502030_MAXSIZE_R', M.cell], ['ContactPlates_R', M.brass], ['04_BatteryCartridgeLid_R', M.navy]])
+          parts.push(part(mesh(n, m), pod, { enter: 4, from: [0, 0, -36], shell: n.startsWith('0') }));
+        parts.push(part(board('cartridge', [0, 0, 1.0]), pod, { enter: 4, from: [0, 0, -36] }));
+        parts.push(part(mesh('15_TailBlank_TPU_R', M.teal), pod, { enter: 5, from: [0, -22, 0] }));
+        parts.push(part(mesh('13_AnkleCradle_R', M.navy), root, { enter: 6, from: [0, 0, -62], shell: true }));
+        parts.push(part(mesh('16_AnkleSaddlePad_TPU', M.teal), root, { enter: 6, from: [0, 0, -80], shell: true }));
+        parts.push({ obj: pod, base: new THREE.Vector3(), enter: 0, from: [0, 0, 0], group: true });
+        const v = { t: [21, 30, 4], d: 185, dir: [0.7, 1, 0.95] };
+        CH.pod = { root, parts, gridY: -92,
+          pose: (p, s) => p.group ? { vis: true, off: s === 6 ? [0, 78, 0] : [0, 0, 0], ry: 0 } : null,
+          views: [v, v, v, v, v, v, { t: [21, 60, 0], d: 260, dv: 1.15, dir: [0.7, 1, 0.95] }, { t: [21, 32, 0], d: 200, dir: [0.7, 1, 0.95] }] }; }
+      let ledLight, pipeMat;
+      { const root = cadRoot(), parts = [];
+        parts.push(part(mesh('10_DockBase', M.navy), root, { shell: true }));
+        parts.push(part(board('dock', [0, 0, 6.4]), root, { enter: 1, from: [0, 0, 30] }));
+        parts.push(part(mesh('11_DockTop', M.grey), root, { enter: 2, from: [0, 0, 46], shell: true }));
+        const pipe = mesh('12_DockLightPipe_Clear', M.clear); pipeMat = pipe.material; pipeMat.emissive = new THREE.Color(0xFF9A2E);
+        parts.push(part(pipe, root, { enter: 2, from: [0, 0, 62] }));
+        for (const [n, m] of [['Cartridge_Cup', M.navy], ['Cartridge_Cell_LP502030_MAXSIZE', M.cell], ['Cartridge_LidPlates', M.brass], ['Cartridge_Lid', M.navy]])
+          parts.push(part(mesh(n, m), root, { enter: 3, from: [0, 0, 42], shell: n === 'Cartridge_Cup' || n === 'Cartridge_Lid' }));
+        parts.push(part(board('cartridge', [11, 5, 10.97]), root, { enter: 3, from: [0, 0, 42] }));
+        GEO['12_DockLightPipe_Clear'].computeBoundingBox(); const bb = GEO['12_DockLightPipe_Clear'].boundingBox;
+        ledLight = new THREE.PointLight(0xFF8A1A, 0, 60, 1.6);
+        ledLight.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.max.z + 1.5); root.add(ledLight);
+        const v = { t: [32, 31, 8], vt: [32, 31, 0], d: 200, dv: 1.08, dir: [0.75, 1, 0.95] };
+        CH.dock = { root, parts, gridY: -0.5, views: [v, v, v, v] }; }
+
+      // ---- pure state functions ----
+      const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      const clamp01 = x => Math.max(0, Math.min(1, x));
+      function stateOf(chId, s, xray) {       // settled pose of every part at a step
+        const ch = CH[chId];
+        return ch.parts.map(p => {
+          const ps = (ch.pose && ch.pose(p, s)) || (s < p.enter ? { vis: false, off: p.from, ry: 0 } : { vis: true, off: [0, 0, 0], ry: 0 });
+          return { ...ps, xr: xray && p.shell ? 1 : 0 };
+        });
+      }
+      function camOf(chId, s, push = 1, vo = null) {
+        const v = vo || CH[chId].views[s], tgt = cad2w(V && v.vt ? v.vt : v.t), dir = new THREE.Vector3(...v.dir).normalize();
+        return { tgt, pos: tgt.clone().add(dir.multiplyScalar(v.d * push * DV * (V && v.dv || 1))) };
+      }
+      const drift = (c, dt) => {             // slow turn around the target, continuous in time
+        const rel = c.pos.clone().sub(c.tgt).applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * DRIFT);
+        return { tgt: c.tgt, pos: c.tgt.clone().add(rel) };
+      };
+      const lerpCam = (a, b, e) => ({ tgt: a.tgt.clone().lerp(b.tgt, e), pos: a.pos.clone().lerp(b.pos, e) });
+
+      renderAt = (t) => {
+        let i = 0; while (i < BEATS.length - 2 && BEATS[i + 1].t <= t) i++;
+        const b = BEATS[i], prevB = BEATS[i - 1], same = prevB && prevB.ch === b.ch, ch = CH[b.ch];
+        const dt = Math.max(0, t - b.t), e = ease(clamp01(dt / TR));
+        for (const [id, c] of Object.entries(CH)) c.root.visible = id === b.ch;
+        grid.position.y = ch.gridY;
+        const S = stateOf(b.ch, b.step, !!b.xray);
+        // first beat of a chapter: earlier steps already settled, this step's parts fly in from their offsets
+        const P = same ? stateOf(prevB.ch, prevB.step, !!prevB.xray) : stateOf(b.ch, Math.max(0, b.step - 1), false).map((s, k) => (b.step === 0 && ch.parts[k].enter === 0) ? S[k] : s);
+        ch.parts.forEach((p, k) => {
+          const a = P[k], z = S[k];
+          const start = (z.vis && !a.vis) ? p.from : a.off;
+          const off = new THREE.Vector3(...start).lerp(new THREE.Vector3(...z.off), e);
+          p.obj.position.copy(p.base).add(off);
+          p.obj.rotation.y = a.ry + (z.ry - a.ry) * e;
+          p.obj.visible = z.vis || (a.vis && e < 1);
+          if (p.shell) {
+            const x = a.xr + (z.xr - a.xr) * e, m = p.obj.material;
+            // three.js bakes `transparent` into the shader (OPAQUE forces alpha 1): recompile when it flips,
+            // or a frame rendered after opaque frames (every render worker) keeps drawing the shell solid
+            const tr = x > 0.001; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; }
+            m.opacity = 1 - 0.84 * x; m.depthWrite = x < 0.5;
+          }
+        });
+        // camera
+        const end = drift(camOf(b.ch, b.step, 1, b.v), dt);
+        const start = same ? drift(camOf(prevB.ch, prevB.step, 1, prevB.v), b.t - prevB.t) : camOf(b.ch, b.step, b.push || 1.35);
+        const c = lerpCam(start, end, ch === CH.boards && i === 0 ? ease(clamp01(dt / 3.2)) : e);
+        camera.position.copy(c.pos); camera.lookAt(c.tgt);
+        // charge LED
+        const led = b.led ? (same && prevB.led ? 1 : e) : 0;
+        ledLight.intensity = 800 * led; pipeMat.emissiveIntensity = 3.5 * led;
+        renderer.render(scene, camera);
+      };
+      ready = true; renderAt(0);
+    })();
+    window.__hf = window.__hf || {}; window.__hf.buildReady = window.__hf.buildReady || {};
+    window.__hf.buildReady["stage"] = build;
+    window.addEventListener("hf-seek", (e) => {
+      const t = e.detail.time;
+      if (ready) renderAt(t); else e.detail.waitUntil(build.then(() => renderAt(t)));
+    });
+  })();
+  </script>
+</template>

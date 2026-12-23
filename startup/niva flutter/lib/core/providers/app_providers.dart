@@ -75,7 +75,8 @@ final telemetryControllerProvider =
 final insoleStatusProvider = Provider<InsoleStatus>((ref) {
   final state = ref.watch(telemetryControllerProvider);
   return InsoleStatus(
-    connected: state.isConnected,
+    // A silent link is not watching anyone, so a test must not count on it.
+    connected: state.isConnected && !state.isStale,
     valid: state.isMeasurementValid,
     reportsEvents: state.metrics.firmwareReportsEvents,
     contactMask: state.metrics.contactMask,
