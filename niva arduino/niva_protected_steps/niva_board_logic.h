@@ -91,14 +91,15 @@ inline NivaRegWrite nivaLsm6I2cOff(uint8_t id) {
 // Range and rate writes for one part, in order. Ranges go first, so a part never
 // samples at its default range. All of them are read back at boot. Returns the
 // number of writes, 0 for an unknown part.
-//   LSM6DSV32X: CTRL8 +-16 g = 0b10, CTRL6 500 dps = 2 / 2000 dps = 4, then
+//   LSM6DSV32X: CTRL8 +-16 g = 0b10 with bit 2 set (DS13511 table 67: "must be
+//   set to 1"), CTRL6 500 dps = 2 / 2000 dps = 4, then
 //   CTRL1 and CTRL2 at 120 Hz high-performance (0x6 in bits 3:0; it has no
-//   104 Hz step in that mode). Its CTRL6 and CTRL8 filter bits stay at 0.
+//   104 Hz step in that mode). Its filter bits stay at 0.
 static const uint8_t NIVA_LSM6_SETUP_MAX = 4;
 inline uint8_t nivaLsm6Setup(uint8_t id, uint16_t dps, NivaRegWrite out[NIVA_LSM6_SETUP_MAX]) {
   if (!nivaLsm6IdKnown(id)) return 0;
   if (id == NIVA_LSM6_ID_DSV32X) {
-    out[0] = {NIVA_LSM6_DSV_CTRL8, 0x02};
+    out[0] = {NIVA_LSM6_DSV_CTRL8, 0x06};
     out[1] = {NIVA_LSM6_DSV_CTRL6, (uint8_t)(dps >= 2000 ? 0x04 : 0x02)};
     out[2] = {NIVA_LSM6_CTRL1_XL, 0x06};
     out[3] = {NIVA_LSM6_CTRL2_G, 0x06};

@@ -47,7 +47,7 @@ static void testLsm6Setup() {
   // LSM6DSV32X: ranges in CTRL8 and CTRL6, rates in the LOW nibble of CTRL1/2.
   CHECK(nivaLsm6IdKnown(0x70));
   CHECK(nivaLsm6Setup(NIVA_LSM6_ID_DSV32X, 500, w) == 4);
-  CHECK(isWrite(w[0], 0x17, 0x02));   // +-16 g
+  CHECK(isWrite(w[0], 0x17, 0x06));   // +-16 g, and bit 2, which the datasheet requires
   CHECK(isWrite(w[1], 0x15, 0x02));   // 500 dps
   CHECK(isWrite(w[2], 0x10, 0x06));   // accel 120 Hz
   CHECK(isWrite(w[3], 0x11, 0x06));   // gyro 120 Hz
