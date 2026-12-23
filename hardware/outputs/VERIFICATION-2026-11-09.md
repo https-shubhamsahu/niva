@@ -141,7 +141,7 @@ Each fix was re-checked with the tool named.
 - **C19.** The verification-plan F4 acceptance band is looser than the cell spec.
 
 ### Firmware and software
-- **E1 (BLOCKER, partly done 12 Nov 2026).** Rev C.2 firmware now exists: Protected Steps ported to the pod, in [`niva arduino/niva_protected_steps/`](../../niva%20arduino/niva_protected_steps/README.md). It compiles and its host tests pass. It has not run on a board.
+- **E1 (BLOCKER, partly done 12 Nov 2026).** Rev C.2 firmware now exists: Protected Steps ported to the pod, in [`niva arduino/niva_protected_steps/`](../../startup/niva%20arduino/niva_protected_steps/README.md). It compiles and its host tests pass. It has not run on a board.
   - **Done:**
     - MCP3208 over SPI;
     - LSM6DSO32, with `I2C_disable` sent first (A17, E17);
