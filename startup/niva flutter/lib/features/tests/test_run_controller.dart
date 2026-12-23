@@ -146,7 +146,10 @@ class TestRunController extends ChangeNotifier {
   }
 
   void _tick() {
+    // A flag waiting for the tester was seen in time, so that moment still
+    // counts as watched. If the trial goes on, the next tick catches the loss.
     if (_insoleMode == InsoleMode.watching &&
+        !checking &&
         readInsole().mode != InsoleMode.watching) {
       _insoleMode = InsoleMode.lost;
     }

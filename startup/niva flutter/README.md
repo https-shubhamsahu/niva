@@ -110,6 +110,8 @@ When the insole flags something, the test stops for the tester to count it or di
 
 Without a connected, tared insole the tests still run, with the tester timing and counting alone. The trial record says so.
 
+If the insole stops partway, the trial switches to tester only and its `insoleMode` is saved as `lost`. The file does not say when it stopped, so leave `lost` trials out when you work out how far the insole and the tester agree. The app needs just over 2 s of silence to notice, so a stop in the last moments of a trial is still saved as `watching`.
+
 Neither test has a published Fit India benchmark, so no level or rating is shown.
 
 The setup sheet explains the standing leg and raised-foot placement before

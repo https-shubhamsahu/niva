@@ -207,6 +207,40 @@ void main() {
     expect(find.textContaining('Test the other side'), findsOneWidget);
   });
 
+  for (final accept in [true, false]) {
+    testWidgets(
+        'an insole lost while its flag is checked: '
+        '${accept ? 'accepted flag stays watched' : 'dismissed flag ends lost'}',
+        (tester) async {
+      const raised = InsoleStatus(
+          connected: true, valid: true, reportsEvents: true, contactMask: 1);
+      final status = StateProvider<InsoleStatus>((ref) => raised);
+      await tester.pumpWidget(app(runScreen(FitnessTest.vrikshasana), extra: [
+        insoleStatusProvider.overrideWith((ref) => ref.watch(status)),
+      ]));
+      final container = ProviderScope.containerOf(
+          tester.element(find.byType(TestRunScreen)));
+      await tester.tap(find.text('Start hold'));
+      await advance(tester, 12500);
+      await footEdge(tester, on: false, atMs: 12000);
+      container.read(status.notifier).state = InsoleStatus.disconnected;
+      await advance(tester, 500);
+
+      if (accept) {
+        await tester.tap(find.text('End hold at 12.0 s'));
+        await tester.pump();
+      } else {
+        await tester.tap(find.text('Still holding'));
+        await advance(tester, 1000);
+        await tester.tap(find.text('Stop hold'));
+        await tester.pump();
+      }
+      final trial = store.recent().single;
+      expect(trial.insoleMode, accept ? InsoleMode.watching : InsoleMode.lost);
+      expect(trial.holdEnd!.name.contains('insole'), accept);
+    });
+  }
+
   testWidgets('a hold under 10 s offers the same side again first',
       (tester) async {
     await tester.pumpWidget(app(runScreen(FitnessTest.vrikshasana)));
