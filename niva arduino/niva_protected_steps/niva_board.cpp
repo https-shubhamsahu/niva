@@ -55,6 +55,11 @@ static void imuReadBytes(uint8_t reg, uint8_t* out, size_t n) {
   SPI.endTransaction();
 }
 
+static void imuI2cOff(uint8_t id) {
+  const NivaRegWrite w = nivaLsm6I2cOff(id);
+  imuWrite(w.reg, w.value);
+}
+
 void nivaBoardBegin() {
   // Release the deep-sleep holds first, then take the chip selects high.
   gpio_hold_dis((gpio_num_t)PIN_CS_ADC);
@@ -70,10 +75,13 @@ void nivaBoardBegin() {
   digitalWrite(PIN_LED_G, LOW);
   pinMode(NIVA_PIN_BUTTON, INPUT);   // R6 is the pull-up
   SPI.begin(PIN_SCK, PIN_MISO, PIN_MOSI, -1);
-  // The IMU powers up with I2C enabled on the SPI wires. Its first transfer
-  // must turn that off, before any MCP3208 traffic can look like an I2C
-  // start to it (review A17).
-  imuWrite(NIVA_LSM6_CTRL4_C, NIVA_LSM6_CTRL4_I2C_DISABLE);
+  // The IMU powers up with I2C enabled on the SPI wires. That must be off
+  // before any MCP3208 traffic can look like an I2C start to it (review A17).
+  // Which register turns it off depends on the part, so the ID is read first,
+  // with the IMU's own chip select low.
+  uint8_t id = 0;
+  imuReadBytes(NIVA_LSM6_WHO_AM_I, &id, 1);
+  imuI2cOff(id);
   Wire.begin(PIN_SDA, PIN_SCL, 100000);   // MAX17048, 100 kHz (review A26)
 }
 
@@ -89,16 +97,19 @@ bool nivaBoardImuBegin(uint16_t dps) {
   imuReadBytes(NIVA_LSM6_WHO_AM_I, &id, 1);
   if (!nivaLsm6IdKnown(id)) return false;
   imuWrite(NIVA_LSM6_CTRL3_C, NIVA_LSM6_CTRL3_BDU_IF_INC);
-  imuWrite(NIVA_LSM6_CTRL4_C, NIVA_LSM6_CTRL4_I2C_DISABLE);
-  imuWrite(NIVA_LSM6_CTRL1_XL, nivaLsm6Ctrl1Xl(id));
-  imuWrite(NIVA_LSM6_CTRL2_G, nivaLsm6Ctrl2G(gyroDps));
-  // Read both ranges back: CTRL1_XL is the part-dependent one (its full-scale
-  // code differs between the two accepted parts), so it is the one that must
-  // not be wrong without anyone noticing.
-  uint8_t backXl = 0, backG = 0;
-  imuReadBytes(NIVA_LSM6_CTRL1_XL, &backXl, 1);
-  imuReadBytes(NIVA_LSM6_CTRL2_G, &backG, 1);
-  return backXl == nivaLsm6Ctrl1Xl(id) && backG == nivaLsm6Ctrl2G(gyroDps);
+  imuI2cOff(id);
+  // Read every setting back: the range registers and their codes differ
+  // between the accepted parts, so they must not be wrong without anyone
+  // noticing.
+  NivaRegWrite setup[NIVA_LSM6_SETUP_MAX];
+  const uint8_t n = nivaLsm6Setup(id, gyroDps, setup);
+  for (uint8_t i = 0; i < n; ++i) imuWrite(setup[i].reg, setup[i].value);
+  for (uint8_t i = 0; i < n; ++i) {
+    uint8_t back = 0;
+    imuReadBytes(setup[i].reg, &back, 1);
+    if (back != setup[i].value) return false;
+  }
+  return n > 0;
 }
 
 bool nivaBoardImuRead(int16_t raw[6]) {
@@ -116,8 +127,9 @@ NivaTailResult nivaBoardTail() { return nivaClassifyTail(adcRead(ADC_CH_V33_HALF
 void nivaBoardPrepareSleep() {
   digitalWrite(PIN_LED_R, LOW);
   digitalWrite(PIN_LED_G, LOW);
-  // The LSM6DSO32 keeps its settings through ESP32 resets and deep sleep, so
-  // it would stay at 104 Hz (about 0.5 mA). ODR 0 powers both sensors down.
+  // The IMU keeps its settings through ESP32 resets and deep sleep, so it would
+  // stay at 104 or 120 Hz (about 0.5 mA on the LSM6DSO32). ODR 0 powers both
+  // sensors down, in these two registers on all three accepted parts.
   imuWrite(NIVA_LSM6_CTRL1_XL, 0x00);
   imuWrite(NIVA_LSM6_CTRL2_G, 0x00);
   digitalWrite(PIN_CS_ADC, HIGH);   // MCP3208 standby needs CS high (review A2)

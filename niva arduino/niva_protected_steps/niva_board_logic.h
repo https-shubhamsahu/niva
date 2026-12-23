@@ -4,6 +4,7 @@
 //
 // Register facts were read on 9 November 2026 from the vendors' own code:
 //   LSM6DSO32: STMicroelectronics lsm6dso32-pid, lsm6dso32_reg.h / .c
+//   LSM6DSV32X: STMicroelectronics lsm6dsv32x-pid, lsm6dsv32x_reg.h / .c (read 23 December 2026)
 //   MAX17048:  SparkFun MAX1704x library (VRESET/ID 0x18, VCELL 78.125 uV/LSB)
 //   MCP3208:   Microchip DS21298E, figure 6-1 (start, SGL/DIFF, D2..D0)
 // Every threshold marked DESIGN CHOICE is not measured.
@@ -28,19 +29,30 @@ inline uint16_t nivaMcp3208Result(const uint8_t rx[3]) {
   return (uint16_t)(((rx[1] & 0x0F) << 8) | rx[2]);
 }
 
-// ----------------------------------------------------------- LSM6DSO32 ---
+// ------------------------------------------------- LSM6 motion sensors ---
 
 static const uint8_t NIVA_LSM6_WHO_AM_I = 0x0F;
-// Two pin-compatible parts are accepted (same LGA-14 land, same registers):
+// Three parts are accepted. The first two share one register layout:
 //   0x6C LSM6DSO32   (lsm6dso32_reg.h, LSM6DSO32_ID)
 //   0x6A LSM6DS3TR-C (lsm6ds3tr-c_reg.h, LSM6DS3TR_C_ID), fitted from Nov 2026 for cost
 // A plain LSM6DSO also answers 0x6C, so the ID cannot tell it from an
 // LSM6DSO32. Do not fit one: its full-scale code 0b11 is +-8 g, not +-16 g
 // (the 24 Nov review's reading of ST's register tables, not checked here
 // against the datasheet), so acceleration would read twice too high.
+//   0x70 LSM6DSV32X  (lsm6dsv32x_reg.h, LSM6DSV32X_ID), ST samples of Dec 2026.
+//        Its control registers are laid out differently, so every value written
+//        to it comes from nivaLsm6Setup(), never from the two parts above.
+// The 0x70 family has the same trap as 0x6C: the LSM6DSV16X also answers 0x70
+// (lsm6dsv16x_reg.h) and its full-scale code 0b10 is +-8 g, not +-16 g.
 static const uint8_t NIVA_LSM6_ID_DSO32 = 0x6C;
 static const uint8_t NIVA_LSM6_ID_DS3TRC = 0x6A;
-inline bool nivaLsm6IdKnown(uint8_t id) { return id == NIVA_LSM6_ID_DSO32 || id == NIVA_LSM6_ID_DS3TRC; }
+static const uint8_t NIVA_LSM6_ID_DSV32X = 0x70;
+inline bool nivaLsm6IdKnown(uint8_t id) {
+  return id == NIVA_LSM6_ID_DSO32 || id == NIVA_LSM6_ID_DS3TRC || id == NIVA_LSM6_ID_DSV32X;
+}
+static const uint8_t NIVA_LSM6_DSV_IF_CFG = 0x03;   // LSM6DSV32X only
+static const uint8_t NIVA_LSM6_DSV_CTRL6 = 0x15;    // LSM6DSV32X: gyro full scale, bits 3:0
+static const uint8_t NIVA_LSM6_DSV_CTRL8 = 0x17;    // LSM6DSV32X: accel full scale, bits 1:0
 static const uint8_t NIVA_LSM6_CTRL1_XL = 0x10;
 static const uint8_t NIVA_LSM6_CTRL2_G = 0x11;
 static const uint8_t NIVA_LSM6_CTRL3_C = 0x12;
@@ -56,7 +68,7 @@ static const uint8_t NIVA_LSM6_CTRL4_I2C_DISABLE = 0x04;   // bit 2 (review A17)
 // with the default ODR/2 filter is the nearest match to the MPU6050's 44 Hz
 // DLPF read at 100 Hz (DESIGN CHOICE).
 inline uint8_t nivaLsm6Ctrl1Xl(uint8_t id) {
-  if (!nivaLsm6IdKnown(id)) return 0x00;   // an unknown part keeps its accelerometer powered down
+  if (id != NIVA_LSM6_ID_DSO32 && id != NIVA_LSM6_ID_DS3TRC) return 0x00;   // any other part keeps its accelerometer powered down
   return (uint8_t)((0x4 << 4) | ((id == NIVA_LSM6_ID_DS3TRC ? 0x1 : 0x3) << 2));
 }
 
@@ -65,7 +77,39 @@ inline uint8_t nivaLsm6Ctrl2G(uint16_t dps) {
   return (uint8_t)((0x4 << 4) | ((dps >= 2000 ? 6 : 2) << 1));
 }
 
-// Sensitivities from ST's conversion functions, the same in both drivers:
+struct NivaRegWrite { uint8_t reg, value; };
+
+// Turns the I2C interface off (review A17). The bit is in a different register
+// on the LSM6DSV32X: CTRL4 = 0x04 there would leave I2C on and route the
+// temperature-ready signal to INT2 instead. An unknown ID gets the CTRL4 write,
+// as every part did before the ID was read first.
+inline NivaRegWrite nivaLsm6I2cOff(uint8_t id) {
+  if (id == NIVA_LSM6_ID_DSV32X) return {NIVA_LSM6_DSV_IF_CFG, 0x01};   // i2c_i3c_disable, bit 0
+  return {NIVA_LSM6_CTRL4_C, NIVA_LSM6_CTRL4_I2C_DISABLE};
+}
+
+// Range and rate writes for one part, in order. Ranges go first, so a part never
+// samples at its default range. All of them are read back at boot. Returns the
+// number of writes, 0 for an unknown part.
+//   LSM6DSV32X: CTRL8 +-16 g = 0b10, CTRL6 500 dps = 2 / 2000 dps = 4, then
+//   CTRL1 and CTRL2 at 120 Hz high-performance (0x6 in bits 3:0; it has no
+//   104 Hz step in that mode). Its CTRL6 and CTRL8 filter bits stay at 0.
+static const uint8_t NIVA_LSM6_SETUP_MAX = 4;
+inline uint8_t nivaLsm6Setup(uint8_t id, uint16_t dps, NivaRegWrite out[NIVA_LSM6_SETUP_MAX]) {
+  if (!nivaLsm6IdKnown(id)) return 0;
+  if (id == NIVA_LSM6_ID_DSV32X) {
+    out[0] = {NIVA_LSM6_DSV_CTRL8, 0x02};
+    out[1] = {NIVA_LSM6_DSV_CTRL6, (uint8_t)(dps >= 2000 ? 0x04 : 0x02)};
+    out[2] = {NIVA_LSM6_CTRL1_XL, 0x06};
+    out[3] = {NIVA_LSM6_CTRL2_G, 0x06};
+    return 4;
+  }
+  out[0] = {NIVA_LSM6_CTRL1_XL, nivaLsm6Ctrl1Xl(id)};
+  out[1] = {NIVA_LSM6_CTRL2_G, nivaLsm6Ctrl2G(dps)};
+  return 2;
+}
+
+// Sensitivities from ST's conversion functions, the same in all three drivers:
 // 0.488 mg/LSB at +-16 g, 17.5 mdps/LSB at 500 dps, 70 mdps/LSB at 2000 dps.
 static const float NIVA_LSM6_ACCEL_LSB_PER_G = 1000.0f / 0.488f;
 inline float nivaLsm6GyroLsbPerDps(uint16_t dps) { return dps >= 2000 ? 1000.0f / 70.0f : 1000.0f / 17.5f; }

@@ -50,7 +50,7 @@ All 15 GPIOs the module exposes (0–10, 18–21) are used. A new function needs
 | CH6 (7) | V33_HALF | +3V3 / 2 (R31/R32), read against VREF = VEXC | tail-fault monitor: normal reading 2048–2299, a tail short drives it toward full scale (ELECTRICAL-REVIEW §4) |
 | CH7 (8) | INSERT_ID | R30 10 kΩ from VEXC, ID resistor on the insert | insert ID: right medium 4.7 kΩ → code 1310, left medium 47 kΩ → 3378; open tail reads 4095 (ELECTRICAL-REVIEW §4) |
 
-**U3 LSM6DSO32, or the LSM6DS3TR-C fitted from 14 Nov (the firmware sets ±16 g on both), on SPI, CS = GPIO10, INT1 = GPIO1.** INT2, OCS_Aux and SDO_Aux are unconnected; SDx and SCx (sensor-hub pins) are tied to GND, which gives the one ERC warning.
+**U3 LSM6DSO32, LSM6DS3TR-C (chosen 14 Nov) or LSM6DSV32X (samples in hand since 17 Dec; pins checked against DS13511 Rev 2); the firmware sets ±16 g on all three, on SPI, CS = GPIO10, INT1 = GPIO1.** INT2, OCS_Aux and SDO_Aux are unconnected; SDx and SCx (sensor-hub pins) are tied to GND, which gives the one ERC warning.
 
 **U6 MAX17048 fuel gauge on I²C, SDA = GPIO0, SCL = GPIO2.** It is powered from VBAT (CELL and VDD), with CTG and QSTRT to GND and ALRT unconnected, which the ADI datasheet allows (see `STATUS-CLOSURE.md` §2). Its 7-bit address is 0x36 according to Espressif's `max17048` component README (components.espressif.com/components/espressif/max17048); confirm it in the datasheet's I²C section before relying on it.
 

@@ -17,7 +17,7 @@ One firmware, two roles (`ankle` hub, `insole` node) and two boards. The device 
 |---|---|---|
 | Target | `esp32:esp32:esp32:PartitionScheme=huge_app` | `esp32:esp32:esp32c3:PartitionScheme=huge_app,CDCOnBoot=cdc` |
 | Insole channels | internal ADC, GPIO32-36 | MCP3208 on SPI (CS GPIO7): heel CH4, inner CH1, outer CH2, toe CH0, piezo CH5 |
-| IMU | MPU6050, I2C 21/22 | LSM6DSO32 or LSM6DS3TR-C (pin-compatible; picked by WHO_AM_I at boot), same SPI bus (CS GPIO10), ODR 104 Hz, ±16 g |
+| IMU | MPU6050, I2C 21/22 | LSM6DSO32, LSM6DS3TR-C or LSM6DSV32X (pin-compatible; picked by WHO_AM_I at boot), same SPI bus (CS GPIO10), ODR 104 Hz (120 Hz on the LSM6DSV32X), ±16 g |
 | Battery | MAX17048 if fitted | MAX17048, I2C GPIO0/GPIO2 at 100 kHz, VRESET lowered to 2.68 V |
 | LEDs | GPIO2 | green GPIO21 (status), red GPIO20 (IMU not VALID on the hub) |
 | Button | GPIO0 (BOOT) | GPIO3 |
@@ -25,7 +25,7 @@ One firmware, two roles (`ankle` hub, `insole` node) and two boards. The device 
 | Tail check | none | CH6 (tail short) and CH7 (insert ID); a bad tail makes the insole INVALID |
 
 ### Pod-specific handling
-- **IMU starts in I2C mode.** The LSM6DSO32 powers up with I2C enabled on the shared SPI wires. `nivaBoardBegin()` sends I2C_disable to it before any ADC traffic (review A17).
+- **IMU starts in I2C mode.** It powers up with I2C enabled on the shared SPI wires. `nivaBoardBegin()` reads its ID, then turns I2C off before any ADC traffic (review A17). The bit is in CTRL4_C on the LSM6DSO32 and LSM6DS3TR-C, and in IF_CFG on the LSM6DSV32X.
 - **Chip selects in sleep.** Both chip selects are held high through deep sleep (review A2).
 - **Single core.** Tasks run on core 0, because the ESP32-C3 has one core. On the classic ESP32 they stay pinned to core 1.
 - **Serial must be USB-CDC.** UART0's pins drive the LEDs, so a pod build without `CDCOnBoot=cdc` stops with an `#error`.
@@ -39,6 +39,7 @@ One firmware, two roles (`ankle` hub, `insole` node) and two boards. The device 
   All thresholds are design choices, not measurements.
 - **Register sources.** Read on 9 Nov 2026:
   - LSM6DSO32: ST's `lsm6dso32-pid` driver;
+  - LSM6DSV32X: ST's `lsm6dsv32x-pid` driver, read 23 Dec 2026; pins checked against datasheet DS13511 Rev 2, table 2;
   - MAX17048: the SparkFun MAX1704x library;
   - MCP3208: DS21298E figure 6-1.
 
@@ -52,19 +53,19 @@ bash "niva arduino/tests/run_host_tests.sh"
 
 Libraries: NimBLE-Arduino 2.5.2, WiFiManager 2.0.17, WebSockets 2.7.2, ESP32 core 3.3.12.
 
-Results on 24 Nov 2026 (after the PR #8 review fixes):
+Results on 23 Dec 2026 (after adding the LSM6DSV32X):
 
 | Build | Size | RAM | Warnings in this sketch |
 |---|---|---|---|
-| Pod | 1,528,943 bytes (48 % of 3 MB) | 59,744 bytes | 0 |
-| DevKit | 1,444,707 bytes (45 %) | 73,076 bytes | 0 |
+| Pod | 1,536,487 bytes (48 % of 3 MB) | 60,052 bytes | 0 |
+| DevKit | 1,465,800 bytes (46 %) | 73,448 bytes | 0 |
 
 The 21 warnings in each build are in WiFiManager.
 
 The host tests cover:
 - `ps_logic_test`: 303 checks;
 - the contact detector and frame tests;
-- `board_logic_test`: MCP3208 frames, LSM6DSO32 settings and byte order, MAX17048 conversions, the tail classifier, the low-battery boot and running checks (55 checks).
+- `board_logic_test`: MCP3208 frames, motion sensor settings and byte order for all three parts, MAX17048 conversions, the tail classifier, the low-battery boot and running checks (69 checks).
 
 **Flashing the pod:**
 - Use the TC2030 service jig on J3 (USB D+/D-, GPIO9, EN, 3V3, GND).
@@ -73,7 +74,7 @@ The host tests cover:
 ## Not verified until a pod is built
 
 - **Every driver against real chips:**
-  - WHO_AM_I read back over SPI: 0x6C for an LSM6DSO32, 0x6A for an LSM6DS3TR-C (the part bought for the first articles, Nov 2026). Both range registers (`CTRL1_XL`, `CTRL2_G`) are read back after they are written. A plain LSM6DSO also answers 0x6C and must not be fitted: its +-16 g code differs and acceleration would read twice too high (see `niva_board_logic.h`). The insole tries the IMU five times at boot and then runs without it: contacts do not use the IMU, lab frames carry zero pitch, roll and acceleration, and `status` shows `imu=no`. It is not reported DEGRADED, because the hub classes every stride X for a DEGRADED insole;
+  - WHO_AM_I read back over SPI: 0x6C for an LSM6DSO32, 0x6A for an LSM6DS3TR-C, 0x70 for an LSM6DSV32X (two ST samples, Dec 2026). Every range and rate register is read back after it is written. An LSM6DSV16X also answers 0x70 and must not be fitted, for the same reason as the LSM6DSO below. A plain LSM6DSO also answers 0x6C and must not be fitted: its +-16 g code differs and acceleration would read twice too high (see `niva_board_logic.h`). The insole tries the IMU five times at boot and then runs without it: contacts do not use the IMU, lab frames carry zero pitch, roll and acceleration, and `status` shows `imu=no`. It is not reported DEGRADED, because the hub classes every stride X for a DEGRADED insole;
   - MCP3208 codes on all eight channels;
   - MAX17048 VRESET read back.
 - **Sampling rates on one core.** The piezo runs at 500 Hz, FSR + IMU at 100 Hz, and each FSR burst is 64 MCP3208 frames. Wi-Fi and BLE share the core. `status` on serial prints the achieved rates and overruns. Lower `kOversample` if the burst does not fit.

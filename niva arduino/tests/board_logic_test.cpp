@@ -40,6 +40,29 @@ static void testMcp3208() {
   CHECK(nivaMcp3208Result(full) == 4095);
 }
 
+static bool isWrite(const NivaRegWrite& w, uint8_t reg, uint8_t value) { return w.reg == reg && w.value == value; }
+
+static void testLsm6Setup() {
+  NivaRegWrite w[NIVA_LSM6_SETUP_MAX];
+  // LSM6DSV32X: ranges in CTRL8 and CTRL6, rates in the LOW nibble of CTRL1/2.
+  CHECK(nivaLsm6IdKnown(0x70));
+  CHECK(nivaLsm6Setup(NIVA_LSM6_ID_DSV32X, 500, w) == 4);
+  CHECK(isWrite(w[0], 0x17, 0x02));   // +-16 g
+  CHECK(isWrite(w[1], 0x15, 0x02));   // 500 dps
+  CHECK(isWrite(w[2], 0x10, 0x06));   // accel 120 Hz
+  CHECK(isWrite(w[3], 0x11, 0x06));   // gyro 120 Hz
+  CHECK(nivaLsm6Setup(NIVA_LSM6_ID_DSV32X, 2000, w) == 4 && isWrite(w[1], 0x15, 0x04));
+  CHECK(nivaLsm6Ctrl1Xl(NIVA_LSM6_ID_DSV32X) == 0x00);   // the older parts' value must never reach it
+  // The older parts get exactly the writes they got before.
+  CHECK(nivaLsm6Setup(NIVA_LSM6_ID_DSO32, 500, w) == 2 && isWrite(w[0], 0x10, 0x4C) && isWrite(w[1], 0x11, 0x44));
+  CHECK(nivaLsm6Setup(NIVA_LSM6_ID_DS3TRC, 2000, w) == 2 && isWrite(w[0], 0x10, 0x44) && isWrite(w[1], 0x11, 0x4C));
+  CHECK(nivaLsm6Setup(0x00, 500, w) == 0 && nivaLsm6Setup(0xFF, 500, w) == 0);
+  // I2C off: IF_CFG bit 0 on the LSM6DSV32X, CTRL4_C bit 2 on the others.
+  CHECK(isWrite(nivaLsm6I2cOff(NIVA_LSM6_ID_DSV32X), 0x03, 0x01));
+  CHECK(isWrite(nivaLsm6I2cOff(NIVA_LSM6_ID_DSO32), 0x13, 0x04));
+  CHECK(isWrite(nivaLsm6I2cOff(NIVA_LSM6_ID_DS3TRC), 0x13, 0x04));
+}
+
 static void testLsm6() {
   CHECK(nivaLsm6Ctrl1Xl(NIVA_LSM6_ID_DSO32) == 0x4C);    // ODR 104 Hz, +-16 g on the LSM6DSO32
   CHECK(nivaLsm6Ctrl1Xl(NIVA_LSM6_ID_DS3TRC) == 0x44);   // ODR 104 Hz, +-16 g on the LSM6DS3TR-C
@@ -50,6 +73,7 @@ static void testLsm6() {
   CHECK(!nivaLsm6IdKnown(0x00) && !nivaLsm6IdKnown(0xFF) && !nivaLsm6IdKnown(0x68));   // 0x68 is the MPU6050
   CHECK(nivaLsm6Ctrl2G(500) == 0x44);      // ODR 104 Hz, 500 dps
   CHECK(nivaLsm6Ctrl2G(2000) == 0x4C);     // ODR 104 Hz, 2000 dps
+  testLsm6Setup();
   CHECK(near(NIVA_LSM6_ACCEL_LSB_PER_G, 2049.18f, 0.01f));
   CHECK(near(nivaLsm6GyroLsbPerDps(500), 57.143f, 0.001f));
   CHECK(near(nivaLsm6GyroLsbPerDps(2000), 14.286f, 0.001f));
