@@ -21,6 +21,9 @@ class TrialSummary extends StatelessWidget {
         flamingo ? '${trial.falls}' : formatSeconds(trial.holdMs ?? 0);
     final unit = flamingo ? (trial.falls == 1 ? 'fall' : 'falls') : 's hold';
 
+    final flagsBeforeLost = trial.insoleConfirmed +
+        trial.insoleDismissed +
+        trial.dismissedEndsAtMs.length;
     final facts = <_Fact>[
       if (flamingo && trial.terminatedEarly)
         const _Fact(Icons.stop_circle_outlined,
@@ -51,6 +54,12 @@ class TrialSummary extends StatelessWidget {
         ),
       if (trial.insoleMode != InsoleMode.watching)
         _Fact(Icons.sensors_off_rounded, trial.insoleMode.label),
+      if (trial.insoleMode == InsoleMode.lost && flagsBeforeLost > 0)
+        _Fact(
+          Icons.sensors_rounded,
+          'Before it stopped, the insole flagged $flagsBeforeLost: the tester counted '
+          '${trial.insoleConfirmed} and dismissed ${flagsBeforeLost - trial.insoleConfirmed}.',
+        ),
       _Fact(Icons.info_outline_rounded, trial.test.benchmarkNote),
     ];
 

@@ -155,6 +155,10 @@ void main() {
     await tester.tap(find.text('Start clock'));
     await advance(tester, 3000);
     expect(find.text(InsoleMode.watching.now), findsOneWidget);
+    await footEdge(tester, on: true, atMs: 2900);
+    await tester.tap(find.text('Count fall'));
+    await tester.pump();
+    await tester.tap(find.text('Resume clock'));
 
     container.read(status.notifier).state = InsoleStatus.disconnected;
     await advance(tester, 1000);
@@ -176,6 +180,10 @@ void main() {
     expect(trial.testerOnly, 1);
     expect(FitnessTrial.fromMap(trial.toMap()).insoleMode, InsoleMode.lost);
     expect(find.text(InsoleMode.lost.label), findsOneWidget);
+    expect(
+        find.text('Before it stopped, the insole flagged 1: the tester counted '
+            '1 and dismissed 0.'),
+        findsOneWidget);
   });
 
   testWidgets(
