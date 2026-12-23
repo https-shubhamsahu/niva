@@ -115,6 +115,8 @@ void main() {
         expect(state().isStale, isFalse);
       }
       await socket.receive(frame(null, deviceMs: 9000));
+      await socket.receive({...frame('valid', deviceMs: 9500), 'validity': 1});
+      expect(state().isLive, isFalse);
       await Future<void>.delayed(const Duration(milliseconds: 1100));
       expect(repository.stored, 0);
     });

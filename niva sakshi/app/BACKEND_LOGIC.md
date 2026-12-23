@@ -23,7 +23,7 @@ flowchart LR
 
 ## 1. Firmware — the actual data source
 
-Active sketch: `niva arduino/niva_hardware/niva_hardware.ino`
+Active sketch: `startup/niva arduino/niva_hardware/niva_hardware.ino`
 
 - **Pins**: heel `32`, inner `33`, outer `34`, toe `35`, piezo `36`, all analog, 12-bit ADC (`analogReadResolution(12)`, range 0–4095).
 - **IMU**: MPU6050 on I2C (SDA 21, SCL 22) supplies live `pitch` / `roll` / `accZ`.
@@ -34,7 +34,7 @@ Active sketch: `niva arduino/niva_hardware/niva_hardware.ino`
   - **WebSocket** (`WebSocketsServer` on port `81`): JSON, e.g. `{"heel":12.00,"inner":8.00,"outer":3.00,"toe":1.00,"piezo":0.00,"pitch":-2.10,"roll":1.40,"accZ":9.78}`.
   - **USB Serial** (115200 baud): the same 8 values as a bare CSV line.
 
-A smaller variant remains at `niva arduino/esp32_gaitguard_wifi_manager/esp32_gaitguard_wifi_manager.ino` (hardcoded Wi-Fi, no IMU/OLED, `pitch`/`roll`/`accZ` sent as `0.0`). Packet shape is the same.
+A smaller variant remains at `startup/niva arduino/esp32_gaitguard_wifi_manager/esp32_gaitguard_wifi_manager.ino` (hardcoded Wi-Fi, no IMU/OLED, `pitch`/`roll`/`accZ` sent as `0.0`). Packet shape is the same.
 
 ## 2. Transport into the browser
 

@@ -138,7 +138,8 @@ class TelemetryController extends StateNotifier<TelemetryState> {
       _clockSync.observe(deviceMs: deviceMs, phoneMs: arrivedMs);
     }
 
-    final validity = packetMap['validity'] as String? ?? 'unknown';
+    final reported = packetMap['validity'];
+    final validity = reported is String ? reported : 'unknown';
     state = state.copyWith(
       measurementValidity: validity,
       imuClipped: packetMap['imuClipped'] == true,

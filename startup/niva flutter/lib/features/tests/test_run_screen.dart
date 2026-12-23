@@ -215,7 +215,7 @@ class _InsoleLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final mode = run.modeAtStart ?? insole.mode;
+    final mode = run.insoleMode ?? insole.mode;
     final watching = mode == InsoleMode.watching;
 
     String? warning;
@@ -354,7 +354,9 @@ class _FallCounter extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final f = run.flamingo;
-    final watching = run.modeAtStart == InsoleMode.watching;
+    // Flags from before an insole was lost still count, so keep showing them.
+    final watching = run.insoleMode == InsoleMode.watching ||
+        run.insoleMode == InsoleMode.lost;
     return RoundedCard(
       radius: 20,
       child: Row(

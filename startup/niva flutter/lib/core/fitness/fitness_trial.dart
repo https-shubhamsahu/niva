@@ -2,10 +2,10 @@ import 'fit_india_protocol.dart';
 import 'flamingo_session.dart';
 import 'vrikshasana_session.dart';
 
-/// What the insole could contribute when a trial started. A trial keeps
-/// this for its whole run, so its record says plainly whether the insole
-/// watched it or the tester ran it alone.
-enum InsoleMode { watching, notConnected, notValid, noEvents }
+/// What the insole could contribute to a trial, so its record says plainly
+/// whether the insole watched it or the tester ran it alone. It is set when
+/// the trial starts; the one change after that is from [watching] to [lost].
+enum InsoleMode { watching, notConnected, notValid, noEvents, lost }
 
 extension InsoleModeText on InsoleMode {
   /// For a finished trial's record.
@@ -19,6 +19,8 @@ extension InsoleModeText on InsoleMode {
         return 'The insole was not tared; the tester ran this trial alone.';
       case InsoleMode.noEvents:
         return 'The insole firmware had no contact events; the tester ran this trial alone.';
+      case InsoleMode.lost:
+        return 'The insole stopped partway; the tester finished this trial alone.';
     }
   }
 
@@ -33,6 +35,8 @@ extension InsoleModeText on InsoleMode {
         return 'Insole not tared. The tester times and counts alone.';
       case InsoleMode.noEvents:
         return 'Insole firmware has no contact events. The tester times and counts alone.';
+      case InsoleMode.lost:
+        return 'The insole stopped sending. Finish this trial by timing and counting yourself.';
     }
   }
 

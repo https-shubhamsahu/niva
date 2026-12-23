@@ -52,7 +52,7 @@ class TestRunController extends ChangeNotifier {
   StreamSubscription<TimedContactEvent>? _events;
   Timer? _ticker;
   DateTime? _startedAt;
-  InsoleMode? _modeAtStart;
+  InsoleMode? _insoleMode;
   FitnessTrial? _saved;
   bool _saveFailed = false;
   bool _disposed = false;
@@ -78,8 +78,10 @@ class TestRunController extends ChangeNotifier {
       ? flamingo.phase == FlamingoPhase.checking
       : hold.phase == HoldPhase.checking;
 
-  /// Fixed when the trial starts, so the record says how it was run.
-  InsoleMode? get modeAtStart => _modeAtStart;
+  /// Set when the trial starts, so the record says how it was run. An insole
+  /// that stops partway makes it [InsoleMode.lost] for the rest of the trial,
+  /// so what it missed is not counted against it.
+  InsoleMode? get insoleMode => _insoleMode;
   FitnessTrial? get savedTrial => _saved;
   bool get saveFailed => _saveFailed;
 
@@ -95,7 +97,7 @@ class TestRunController extends ChangeNotifier {
   void start() {
     if (started) return;
     _startedAt = DateTime.now();
-    _modeAtStart = readInsole().mode;
+    _insoleMode = readInsole().mode;
     if (isFlamingo) {
       flamingo.start(clock.nowMs);
     } else {
@@ -144,6 +146,10 @@ class TestRunController extends ChangeNotifier {
   }
 
   void _tick() {
+    if (_insoleMode == InsoleMode.watching &&
+        readInsole().mode != InsoleMode.watching) {
+      _insoleMode = InsoleMode.lost;
+    }
     if (isFlamingo) {
       flamingo.tick(clock.nowMs);
     } else {
@@ -153,7 +159,7 @@ class TestRunController extends ChangeNotifier {
   }
 
   void _onEvent(TimedContactEvent timed) {
-    if (_modeAtStart != InsoleMode.watching || !timed.event.isFoot) return;
+    if (_insoleMode != InsoleMode.watching || !timed.event.isFoot) return;
     final event = timed.event;
     // Flamingo: the held foot touching the ground. Vrikshasana: the raised
     // foot's sole letting go of the thigh.
@@ -190,7 +196,7 @@ class TestRunController extends ChangeNotifier {
       sessionId: config.sessionId,
       standingLeg: config.standingLeg,
       startedAt: startedAt,
-      insoleMode: _modeAtStart ?? InsoleMode.notConnected,
+      insoleMode: _insoleMode ?? InsoleMode.notConnected,
       losses: isFlamingo ? flamingo.losses : const [],
       balanceMs: isFlamingo ? flamingo.balanceMs(clock.nowMs) : null,
       terminatedEarly: isFlamingo && flamingo.terminatedEarly,

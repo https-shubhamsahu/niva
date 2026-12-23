@@ -167,7 +167,7 @@ The ESP32 endpoint, relay URL and upload URL are runtime settings on the Device 
 Open a sketch in Arduino IDE, install the libraries listed in [`startup/niva arduino/README.md`](./startup/niva%20arduino/README.md) (WiFiManager, WebSockets, U8g2), select an ESP32 board and upload:
 
 - **Active hardware sketch:** `startup/niva arduino/niva_hardware/niva_hardware.ino`
-- **Simpler hardcoded Wi-Fi sketch:** `startup/niva arduino/esp32_gaitguard_wifi_manager/esp32_gaitguard_wifi_manager.ino`
+- **Simpler hardcoded Wi-Fi sketch:** `startup/niva arduino/esp32_gaitguard_wifi_manager/esp32_gaitguard_wifi_manager.ino`. For the web dashboard only: it doesn't send the `validity` field the Flutter app needs before it shows readings.
 
 Open Serial Monitor at **115200** baud, note the printed IP, and point the Flutter Device tab or the web Settings page at `ws://<ESP32_IP>:81`.
 

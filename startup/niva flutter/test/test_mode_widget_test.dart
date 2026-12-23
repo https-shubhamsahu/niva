@@ -144,6 +144,40 @@ void main() {
         4950);
   });
 
+  testWidgets('an insole that stops partway is not recorded as watching',
+      (tester) async {
+    final status = StateProvider<InsoleStatus>((ref) => _watching);
+    await tester.pumpWidget(app(runScreen(FitnessTest.flamingo), extra: [
+      insoleStatusProvider.overrideWith((ref) => ref.watch(status)),
+    ]));
+    final container = ProviderScope.containerOf(
+        tester.element(find.byType(TestRunScreen)));
+    await tester.tap(find.text('Start clock'));
+    await advance(tester, 3000);
+    expect(find.text(InsoleMode.watching.now), findsOneWidget);
+
+    container.read(status.notifier).state = InsoleStatus.disconnected;
+    await advance(tester, 1000);
+    expect(find.text(InsoleMode.lost.now), findsOneWidget);
+
+    // Coming back does not turn a trial with a gap into a watched one.
+    container.read(status.notifier).state = _watching;
+    await advance(tester, 1000);
+    await footEdge(tester, on: true, atMs: 4900);
+    expect(find.text('Not a fall'), findsNothing);
+    await tester.tap(find.text('Lost balance'));
+    await tester.pump();
+    await tester.tap(find.text('Resume clock'));
+    await advance(tester, 60000);
+    await tester.pump();
+
+    final trial = store.recent().single;
+    expect(trial.insoleMode, InsoleMode.lost);
+    expect(trial.testerOnly, 1);
+    expect(FitnessTrial.fromMap(trial.toMap()).insoleMode, InsoleMode.lost);
+    expect(find.text(InsoleMode.lost.label), findsOneWidget);
+  });
+
   testWidgets(
       'Vrikshasana: the insole flags the end and the tester confirms it',
       (tester) async {

@@ -87,7 +87,7 @@ assets/
 ## Setup
 
 ```bash
-cd "niva flutter"
+cd "niva sakshi/app"
 flutter pub get
 flutter analyze
 flutter test
@@ -102,7 +102,7 @@ There is no `.env` file. WebSocket URL, optional relay URL, session/trial IDs, a
 
 ## Connection to other Niva components
 
-- Firmware: `niva arduino/niva_hardware/niva_hardware.ino` is the active BLE + Wi-Fi firmware. The Bluetooth service reassembles the firmware's framed notifications into the same JSON packet used by Wi-Fi.
+- Firmware: `startup/niva arduino/niva_hardware/niva_hardware.ino` is the active BLE + Wi-Fi firmware. The Bluetooth service reassembles the firmware's framed notifications into the same JSON packet used by Wi-Fi.
 - Web: `niva web` is the clinician dashboard with USB Serial plus extra visualization pages that were not ported here (3D foot views, clinician PDF).
 - USB-OTG is not implemented in this app. BLE and Wi-Fi are both supported transports.
 
@@ -139,7 +139,7 @@ The columns are `timestampMs` (phone clock), `source`, `sessionId`, `trialId`, `
 - `contact`: a bit mask (1 heel, 2 inner, 4 outer, 8 toe);
 - `events`: the frame's contact events separated by spaces, for example `h+@1100 F+h@1100`.
 
-The event codes are defined in `niva arduino/README.md`. They use the same clock as `deviceTimestampMs`, so a session can be lined up against video afterwards.
+The event codes are defined in `startup/niva arduino/README.md`. They use the same clock as `deviceTimestampMs`, so a session can be lined up against video afterwards.
 
 ## Additional docs in this folder
 

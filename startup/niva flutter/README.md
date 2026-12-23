@@ -77,7 +77,7 @@ assets/
 ## Setup
 
 ```bash
-cd "niva flutter"
+cd "startup/niva flutter"
 flutter pub get
 flutter analyze
 flutter test
@@ -93,7 +93,7 @@ There is no `.env` file. WebSocket URL, optional relay URL, session/trial IDs, a
 ## Connection to other Niva components
 
 - Firmware: `startup/niva arduino/niva_hardware/niva_hardware.ino` is the active BLE + Wi-Fi firmware. The Bluetooth service reassembles the firmware's framed notifications into the same JSON packet used by Wi-Fi.
-- Web: `niva web` is the clinician dashboard with USB Serial plus extra visualization pages that were not ported here (3D foot views, clinician PDF).
+- Web: `startup/niva web` is the clinician dashboard, with USB Serial.
 - USB-OTG is not implemented in this app. BLE and Wi-Fi are both supported transports.
 
 ## Fitness tests
