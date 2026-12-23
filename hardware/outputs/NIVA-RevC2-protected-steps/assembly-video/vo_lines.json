@@ -1,0 +1,134 @@
+[
+ {
+  "id": "v01",
+  "text": "This is Niva, Rev C point two. Three bare boards from PCB Way, hand-soldered from each bill of materials.",
+  "path": "assets/vo/v01.mp3",
+  "duration": 6.873
+ },
+ {
+  "id": "v02",
+  "text": "The pod board is the brain: an ESP32-C3 radio, a motion sensor, an eight-channel ADC, and a battery gauge.",
+  "path": "assets/vo/v02.mp3",
+  "duration": 7.43
+ },
+ {
+  "id": "v03",
+  "text": "Underneath, four spring pins point down to the battery: one positive pair, one negative pair.",
+  "path": "assets/vo/v03.mp3",
+  "duration": 5.526
+ },
+ {
+  "id": "v04",
+  "text": "The cartridge strip is only three point four millimetres wide. It just carries power, through a polyfuse.",
+  "path": "assets/vo/v04.mp3",
+  "duration": 6.084
+ },
+ {
+  "id": "v05",
+  "text": "Its underside has three pads, positive, temperature and negative, six millimetres apart, for the dock.",
+  "path": "assets/vo/v05.mp3",
+  "duration": 5.851
+ },
+ {
+  "id": "v06",
+  "text": "The dock board takes USB-C power, protects it, and charges the cell, with three spring pins pointing up.",
+  "path": "assets/vo/v06.mp3",
+  "duration": 5.433
+ },
+ {
+  "id": "v07",
+  "text": "Step one: the battery cartridge.",
+  "path": "assets/vo/v07.mp3",
+  "duration": 1.811
+ },
+ {
+  "id": "v08",
+  "text": "The strip goes on the floor of the cup, pads down, over three small windows.",
+  "path": "assets/vo/v08.mp3",
+  "duration": 4.226
+ },
+ {
+  "id": "v09",
+  "text": "The cell is soldered to the strip, and pushed against the wall.",
+  "path": "assets/vo/v09.mp3",
+  "duration": 3.019
+ },
+ {
+  "id": "v10",
+  "text": "Two brass plates, positive and negative, are wired from the strip.",
+  "path": "assets/vo/v10.mp3",
+  "duration": 3.855
+ },
+ {
+  "id": "v11",
+  "text": "Then the lid is bonded shut, so the cartridge can't be opened.",
+  "path": "assets/vo/v11.mp3",
+  "duration": 3.065
+ },
+ {
+  "id": "v12",
+  "text": "Step two: the pod.",
+  "path": "assets/vo/v12.mp3",
+  "duration": 1.486
+ },
+ {
+  "id": "v13",
+  "text": "The board drops onto the ledges, and takes two small screws.",
+  "path": "assets/vo/v13.mp3",
+  "duration": 3.39
+ },
+ {
+  "id": "v14",
+  "text": "A gasket, the light window and the button go in, and the cover closes with four screws.",
+  "path": "assets/vo/v14.mp3",
+  "duration": 4.644
+ },
+ {
+  "id": "v15",
+  "text": "The cartridge slides in from the back. The four pins press on its brass plates, and that powers the pod.",
+  "path": "assets/vo/v15.mp3",
+  "duration": 5.433
+ },
+ {
+  "id": "v16",
+  "text": "A rubber blank closes the cable opening.",
+  "path": "assets/vo/v16.mp3",
+  "duration": 2.229
+ },
+ {
+  "id": "v17",
+  "text": "The cradle sits on the ankle strap, and the pod slides down its rails,",
+  "path": "assets/vo/v17.mp3",
+  "duration": 3.947
+ },
+ {
+  "id": "v18",
+  "text": "until it clicks. Now the cradle hides the cartridge screw, so nobody can charge a pod while it's worn.",
+  "path": "assets/vo/v18.mp3",
+  "duration": 5.759
+ },
+ {
+  "id": "v19",
+  "text": "Step three: charging.",
+  "path": "assets/vo/v19.mp3",
+  "duration": 1.533
+ },
+ {
+  "id": "v20",
+  "text": "The dock board sits on standoffs, under the top.",
+  "path": "assets/vo/v20.mp3",
+  "duration": 2.786
+ },
+ {
+  "id": "v21",
+  "text": "Only the bare cartridge fits. It clicks in, three pins touch its pads, and the amber light means it's charging.",
+  "path": "assets/vo/v21.mp3",
+  "duration": 6.548
+ },
+ {
+  "id": "v22",
+  "text": "The pod and the dock never touch. The cartridge carries the power.",
+  "path": "assets/vo/v22.mp3",
+  "duration": 3.622
+ }
+]

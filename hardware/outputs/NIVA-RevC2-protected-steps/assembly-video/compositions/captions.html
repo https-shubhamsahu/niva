@@ -1,0 +1,51 @@
+<template>
+  <style>
+    #captions { position: absolute; inset: 0; pointer-events: none; }
+    #captions .cap { position: absolute; left: 192px; bottom: 132px; max-width: 1020px; }
+    #captions .cap-box { display: inline-block; padding: 20px 28px 22px; border-radius: 14px;
+      background: rgba(246, 244, 238, 0.94); border: 1px solid rgba(22, 32, 58, 0.08); box-shadow: 0 8px 28px rgba(22, 32, 58, 0.10); }
+    #captions .cap-line { display: block; font-family: "Inter", sans-serif; font-weight: 700; font-size: 50px;
+      line-height: 1.12; letter-spacing: -0.02em; color: #16203A; }
+    #captions .cap-facts { display: block; margin-top: 10px; font-family: "IBM Plex Mono", monospace; font-size: 30px;
+      line-height: 1.3; color: #4E576C; }
+    #captions .cap-step { color: #C46F1C; }
+    /* vertical cut: bottom of the Reels clear band (y 269-1248, x 65-1015), clear of the right-hand action rail */
+    [data-orient="v"] [data-composition-id="captions"] #captions .cap { left: 72px; right: 150px; bottom: 690px; max-width: none; }
+    [data-orient="v"] [data-composition-id="captions"] #captions .cap-line { font-size: 60px; }
+    [data-orient="v"] [data-composition-id="captions"] #captions .cap-facts { font-size: 34px; }
+  </style>
+  <div id="captions" data-composition-id="captions">
+    <div id="cap-01" class="clip cap" data-start="3.8" data-duration="4.22"><div class="cap-box"><span class="cap-line">Three bare boards, hand-soldered from each BOM</span><span class="cap-facts">pod 34 × 48 mm · strip 3.4 × 30 mm · dock 58 × 56 mm</span></div></div>
+    <div id="cap-02" class="clip cap" data-start="8.37" data-duration="7.88"><div class="cap-box"><span class="cap-line">Pod board: the radio and the sensors</span><span class="cap-facts">ESP32-C3 · LSM6DS3TR-C · MCP3208 · MAX17048</span></div></div>
+    <div id="cap-03" class="clip cap" data-start="16.6" data-duration="5.98"><div class="cap-box"><span class="cap-line">Underneath, four spring pins reach the battery</span><span class="cap-facts">J2 · Mill-Max 0900-0 · a P+ pair and a P− pair</span></div></div>
+    <div id="cap-04" class="clip cap" data-start="22.93" data-duration="6.53"><div class="cap-box"><span class="cap-line">Cartridge strip: power only, through a polyfuse</span><span class="cap-facts">3.4 × 30 × 0.8 mm · F1 0.35 A hold</span></div></div>
+    <div id="cap-05" class="clip cap" data-start="29.81" data-duration="6.3"><div class="cap-box"><span class="cap-line">Three pads underneath meet the dock’s pins</span><span class="cap-facts">J3 · P+, NTC, P− · 6 mm apart</span></div></div>
+    <div id="cap-06" class="clip cap" data-start="36.46" data-duration="5.88"><div class="cap-box"><span class="cap-line">Dock board: USB-C in, single-cell charger</span><span class="cap-facts">MCP73831 · SMAJ5.0A TVS · 3 spring pins up</span></div></div>
+    <div id="cap-07" class="clip cap" data-start="42.7" data-duration="2.26"><div class="cap-box"><span class="cap-line"><span class="cap-step">Step 1</span> Build the cartridge</span><span class="cap-facts">PETG cup, 28 × 41.8 × 8 mm</span></div></div>
+    <div id="cap-08" class="clip cap" data-start="45.31" data-duration="4.68"><div class="cap-box"><span class="cap-line">Strip on the floor, pads down over three windows</span></div></div>
+    <div id="cap-09" class="clip cap" data-start="50.33" data-duration="3.47"><div class="cap-box"><span class="cap-line">Cell soldered to the strip, pushed to the wall</span><span class="cap-facts">LP502030 class · 250 mAh</span></div></div>
+    <div id="cap-10" class="clip cap" data-start="54.15" data-duration="4.3"><div class="cap-box"><span class="cap-line">Brass plates, P− and P+, 5.5 mm apart</span><span class="cap-facts">wired from strip J2</span></div></div>
+    <div id="cap-11" class="clip cap" data-start="58.81" data-duration="3.52"><div class="cap-box"><span class="cap-line">Lid bonded shut: not user-openable</span></div></div>
+    <div id="cap-12" class="clip cap" data-start="62.67" data-duration="1.94"><div class="cap-box"><span class="cap-line"><span class="cap-step">Step 2</span> Build the pod</span><span class="cap-facts">navy PETG housing, 42 × 60 mm</span></div></div>
+    <div id="cap-13" class="clip cap" data-start="64.96" data-duration="3.84"><div class="cap-box"><span class="cap-line">Board onto the ledges, two M2×5 screws</span></div></div>
+    <div id="cap-14" class="clip cap" data-start="69.15" data-duration="5.09"><div class="cap-box"><span class="cap-line">Gasket, light window, button, then the cover</span><span class="cap-facts">4 × M2×10, cross pattern</span></div></div>
+    <div id="cap-15" class="clip cap" data-start="74.59" data-duration="5.88"><div class="cap-box"><span class="cap-line">Cartridge in from the back, one M2×6</span><span class="cap-facts">4 pins press ~0.6 mm on the brass plates</span></div></div>
+    <div id="cap-16" class="clip cap" data-start="80.83" data-duration="2.68"><div class="cap-box"><span class="cap-line">Tail blank in</span></div></div>
+    <div id="cap-17" class="clip cap" data-start="83.85" data-duration="4.15"><div class="cap-box"><span class="cap-line">Cradle on the strap; the pod slides down the rails</span></div></div>
+    <div id="cap-18" class="clip cap" data-start="88.35" data-duration="6.01"><div class="cap-box"><span class="cap-line">Latched. The cradle now hides the screw</span><span class="cap-facts">so a worn pod can’t be charged</span></div></div>
+    <div id="cap-19" class="clip cap" data-start="94.71" data-duration="1.98"><div class="cap-box"><span class="cap-line"><span class="cap-step">Step 3</span> Charge in the dock</span><span class="cap-facts">64 × 62 × 20.4 mm</span></div></div>
+    <div id="cap-20" class="clip cap" data-start="97.04" data-duration="3.24"><div class="cap-box"><span class="cap-line">Board on standoffs, then the top</span><span class="cap-facts">4 × M2×12 from below</span></div></div>
+    <div id="cap-21" class="clip cap" data-start="100.63" data-duration="7.0"><div class="cap-box"><span class="cap-line">Bare cartridge clicks in. Amber light: charging</span><span class="cap-facts">3 dock pins press 0.5 mm on the strip pads</span></div></div>
+  </div>
+  <script>
+    (() => {
+      const tl = gsap.timeline({ paused: true });
+      document.querySelectorAll('#captions .cap').forEach((cap) => {
+        const s = parseFloat(cap.dataset.start), d = parseFloat(cap.dataset.duration), box = cap.querySelector('.cap-box');
+        tl.fromTo(box, { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.32, ease: 'power3.out' }, s);
+        tl.fromTo(box, { opacity: 1 }, { opacity: 0, duration: 0.22, ease: 'power1.in', immediateRender: false }, s + d - 0.25);
+      });
+      window.__timelines["captions"] = tl;
+    })();
+  </script>
+</template>

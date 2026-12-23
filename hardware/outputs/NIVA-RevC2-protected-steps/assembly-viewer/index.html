@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niva C.2 assembly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F2EFE7; --panel:#FBFAF6; --stage:#E7E3D8; --ink:#16203A; --muted:#596277;
+  --line:#D8D2C3; --accent:#D27A22; --accent-ink:#FFFFFF; --grid:#B9B2A0;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F131B; --panel:#151A24; --stage:#0B0E14; --ink:#E7E9EF; --muted:#9AA2B4;
+    --line:#283042; --accent:#EE9C45; --accent-ink:#12161F; --grid:#323A4C;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F131B; --panel:#151A24; --stage:#0B0E14; --ink:#E7E9EF; --muted:#9AA2B4;
+  --line:#283042; --accent:#EE9C45; --accent-ink:#12161F; --grid:#323A4C;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font:15px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 390px;height:100vh}
+#stage{position:relative;background:var(--stage);min-height:0}
+#c{display:block;width:100%;height:100%;touch-action:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;font:500 14px "IBM Plex Mono",monospace;color:var(--muted)}
+.nogl{display:grid;gap:10px;justify-items:center;padding:16px;font-family:"IBM Plex Sans",sans-serif;color:var(--ink)}
+.nogl img{max-width:100%;max-height:70vh;border-radius:8px}
+.nogl p{margin:0;max-width:44ch;text-align:center}
+.hint{position:absolute;left:16px;bottom:12px;font:12px "IBM Plex Mono",monospace;color:var(--muted);pointer-events:none}
+aside{display:flex;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);min-height:0;overflow:auto}
+header{padding:20px 20px 14px;border-bottom:1px solid var(--line)}
+h1{margin:0 0 6px;font-size:22px;font-weight:600;letter-spacing:-.01em}
+header p{margin:0;color:var(--muted);font-size:14px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:14px 20px 4px}
+nav button{font:500 14px "IBM Plex Sans",sans-serif;padding:8px 4px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+nav button[aria-selected="true"]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+ol{list-style:none;margin:10px 0 0;padding:0 12px}
+ol li button{display:flex;gap:10px;width:100%;text-align:left;padding:7px 8px;border:0;border-radius:6px;background:transparent;color:var(--muted);font:14px "IBM Plex Sans",sans-serif;cursor:pointer}
+ol li button .n{font:500 12px "IBM Plex Mono",monospace;min-width:18px;padding-top:2px}
+ol li button[aria-current="step"]{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--ink)}
+ol li button[aria-current="step"] .n{color:var(--accent)}
+.detail{padding:14px 20px 8px;border-top:1px solid var(--line);margin-top:10px}
+.detail h2{margin:0 0 6px;font-size:18px;font-weight:600}
+.detail p{margin:0 0 10px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px}
+dt{color:var(--muted)}
+dd{margin:0;font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 20px;margin-top:auto;border-top:1px solid var(--line)}
+.bar button{font:500 14px "IBM Plex Sans",sans-serif;padding:9px 16px;border-radius:8px;cursor:pointer;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.bar button#next{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.bar button:disabled{opacity:.4;cursor:default}
+#count{font:12px "IBM Plex Mono",monospace;color:var(--muted);flex:1;text-align:center}
+.toggles{display:flex;gap:18px;padding:0 20px 16px;font-size:14px}
+.toggles label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.toggles input{accent-color:var(--accent)}
+.toggles label.off{opacity:.4;pointer-events:none}
+@media (max-width:820px){
+  .app{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto}
+  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  header{padding:16px}
+  nav,.detail,.bar,.toggles{padding-left:16px;padding-right:16px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <main id="stage">
+    <canvas id="c" aria-label="3D view of the Niva boards and parts"></canvas>
+    <div class="load" id="load"><div>Loading boards and parts… <span id="lp">0</span>%</div></div>
+    <div class="hint">Drag to turn · scroll to zoom · grid squares are 10 mm</div>
+  </main>
+  <aside>
+    <header>
+      <h1>Niva Rev C.2: three boards</h1>
+      <p>The pod and the dock never touch. The cartridge strip carries the power: pod pins press its brass lid plates when worn, dock pins press its pads underneath when charging.</p>
+    </header>
+    <nav id="chapters" role="tablist"></nav>
+    <ol id="steps"></ol>
+    <section class="detail" aria-live="polite">
+      <h2 id="st"></h2>
+      <p id="sb"></p>
+      <dl id="sf"></dl>
+    </section>
+    <div class="toggles">
+      <label id="xl"><input type="checkbox" id="xray"> X-ray shells</label>
+      <label id="el"><input type="checkbox" id="explode"> Exploded</label>
+    </div>
+    <div class="bar">
+      <button id="prev">Back</button>
+      <span id="count"></span>
+      <button id="next">Next</button>
+    </div>
+  </aside>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {STLLoader} from 'three/addons/loaders/STLLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+
+// ---------- renderer ----------
+const canvas = document.getElementById('c'), stage = document.getElementById('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true}); }
+catch (e) {   // no WebGL (e.g. GPU off): show the still renders instead
+  document.getElementById('load').innerHTML = '<div class="nogl"><img src="preview.png" alt="Four views: the three boards, the pod exploded, the pod on its cradle, the cartridge in the dock"><p>This browser has WebGL turned off. Open the page in Chrome to turn the model and step through the build.</p></div>';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8577, 0.9));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4); sun.position.set(120, 220, 160); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(28, 1, 1, 6000);
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+new ResizeObserver(() => {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}).observe(stage);
+
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const grid = new THREE.GridHelper(600, 60, css('--grid'), css('--grid'));
+grid.material.transparent = true; grid.material.opacity = 0.5; scene.add(grid);
+
+// CAD frames are Z-up millimetres; three.js is Y-up. cad (x,y,z) -> world (x, z, -y).
+const cad2w = ([x, y, z]) => new THREE.Vector3(x, z, -y);
+const cadRoot = () => { const g = new THREE.Group(); g.rotation.x = -Math.PI / 2; scene.add(g); return g; };
+
+// ---------- materials (from PRINT-AND-ASSEMBLY.md) ----------
+const M = {
+  navy:  () => new THREE.MeshStandardMaterial({color:0x22304F, roughness:.6}),
+  grey:  () => new THREE.MeshStandardMaterial({color:0x8E9FB8, roughness:.55}),
+  teal:  () => new THREE.MeshStandardMaterial({color:0x2E8C83, roughness:.85}),
+  clear: () => new THREE.MeshPhysicalMaterial({color:0xEAF3FF, roughness:.08, transparent:true, opacity:.45}),
+  brass: () => new THREE.MeshStandardMaterial({color:0xD8B04A, metalness:.9, roughness:.28}),
+  cell:  () => new THREE.MeshStandardMaterial({color:0x9CA5B4, metalness:.35, roughness:.45}),
+};
+
+// ---------- loading ----------
+const files = {
+  stl: ['01_RearHousing_R','02_FrontCover_R','03_BatteryCartridgeCup_R','04_BatteryCartridgeLid_R','07_Button_TPU_R',
+        '08_LightWindow_Clear_R','09_SeamGasket_TPU_R','ContactPlates_R','Cell_LP502030_MAXSIZE_R','13_AnkleCradle_R',
+        '15_TailBlank_TPU_R','16_AnkleSaddlePad_TPU','10_DockBase','11_DockTop','12_DockLightPipe_Clear','Cartridge_Cup',
+        'Cartridge_Lid','Cartridge_Cell_LP502030_MAXSIZE','Cartridge_LidPlates'],
+  glb: ['pod','cartridge','dock'],
+};
+const total = files.stl.length + files.glb.length; let done = 0;
+const tick = () => document.getElementById('lp').textContent = Math.round(100 * ++done / total);
+const stlL = new STLLoader(), glbL = new GLTFLoader();
+const GEO = {}, GLB = {};
+await Promise.all([
+  ...files.stl.map(n => stlL.loadAsync(`models/stl/${n}.stl`).then(g => { g.computeVertexNormals(); GEO[n] = g; tick(); })),
+  ...files.glb.map(n => glbL.loadAsync(`models/${n}.glb`).then(g => { GLB[n] = g.scene; tick(); })),
+]);
+document.getElementById('load').remove();
+
+// KiCad's board-level materials (mask, silk, copper, core) come out metallic and washed out; set them to what
+// PCBWay will ship: green mask, white silk, ENIG gold on the pod, lead-free HASL (silver) on the strip and dock.
+for (const [n, hasl] of [['pod', false], ['cartridge', true], ['dock', true]]) {
+  for (const top of GLB[n].children[0].children) {
+    if (/^[A-Za-z]/.test(top.name)) continue;            // components are named by reference (R30, U1…)
+    top.traverse(o => {
+      if (!o.isMesh) return; const m = o.material, c = m.color;
+      if (m.transparent && c.r < .2) { m.color.set(0x0F5A34); m.metalness = 0; m.roughness = .35; m.opacity = .9; }
+      else if (m.transparent && c.r > .9) { m.metalness = 0; m.roughness = .8; m.transparent = false; m.opacity = 1; }
+      else if (c.r > .6 && c.b < .05) { if (hasl) m.color.set(0xAEB3BA); m.metalness = hasl ? .7 : .9; m.roughness = hasl ? .45 : .25; }
+      else { m.metalness = 0; m.roughness = .8; }
+    });
+  }
+}
+
+const mesh = (n, mat) => new THREE.Mesh(GEO[n], mat());
+// KiCad GLB: Y-up metres, origin = pod/dock CAD frame (exported with --user-origin 100x100mm). Undo both, lift by board z.
+function board(n, [x, y, z]) {
+  const inner = GLB[n].clone(true); inner.scale.setScalar(1000); inner.rotation.x = Math.PI / 2;
+  const g = new THREE.Group(); g.add(inner); g.position.set(x, y, z); return g;
+}
+const POD_Z = 11.8, STRIP_Z = 1.0, DOCK_Z = 6.4, DOCK_DXY = [11, 5], DOCK_CART_DZ = 9.97;
+
+// ---------- parts and chapters ----------
+// part: {obj, base, from (CAD offset while not yet fitted / exploded), enter (step it arrives), shell (fades in X-ray)}
+function part(obj, parent, o = {}) {
+  const p = {obj, enter:0, from:[0,0,0], shell:false, ...o};
+  p.base = obj.position.clone(); p.cur = new THREE.Vector3(...p.from); p.ry = 0;
+  parent.add(obj); obj.visible = false; return p;
+}
+
+function boardsChapter() {
+  const root = cadRoot(), parts = [];
+  const pivot = (obj, c, at) => { const pv = new THREE.Group(); obj.position.sub(new THREE.Vector3(c[0], c[1], 0)); pv.add(obj); pv.position.set(...at); return pv; };
+  const pod = part(pivot(board('pod', [0,0,0]), [21,30], [-58,0,0]), root);
+  const strip = part(pivot(board('cartridge', [0,0,0]), [31.55,23], [-14,0,0]), root);
+  const dock = part(pivot(board('dock', [0,0,0]), [32,31], [42,0,0]), root);
+  parts.push(pod, strip, dock);
+  pod.flip = [2]; strip.flip = [4];
+  return {id:'boards', label:'Boards', root, parts, gridY:-1, noExplode:true, noXray:true,
+    pose:(p, s) => ({vis:true, off:[0,0,0], ry:(p.flip || []).includes(s) ? Math.PI : 0}),
+    steps:[
+      {t:'All three at true scale', b:'Five of each come bare from PCBWay (green mask, white silk). You solder the parts by hand from each board’s BOM.',
+       f:[['Pod','34 × 48 mm · 4 layers · ENIG'],['Cartridge strip','3.4 × 30 mm · 2 layers · HASL'],['Dock','58 × 56 mm · 2 layers · HASL']],
+       v:{t:[-4,-4,0], d:340, dir:[0.1,1,0.6]}},
+      {t:'Pod board, top', b:'The brain that rides on the ankle. Radio, sensors and battery gauge on a 1.0 mm board.',
+       f:[['U1','ESP32-C3-MINI-1-N4X radio'],['U2','MCP3208 8-ch ADC'],['U3','LSM6DS3TR-C IMU'],['U6','MAX17048 fuel gauge'],['J1','JST GH 10-pin'],['Finish','ENIG (0.5 mm-pitch LGA)']],
+       v:{t:[-58,0,0], d:120, dir:[0.25,1,0.8]}},
+      {t:'Pod board, bottom', b:'Flipped over. The four spring pins (J2) point down at the cartridge: a P+ pair (y 21.5 mm) and a P− pair (y 13.0 mm), one pair per lid plate.',
+       f:[['J2','4 × Mill-Max 0900-0 spring pins'],['Travel','0.508 mm rated, ~0.6 mm preload'],['Vias','126 × 0.2 mm']],
+       v:{t:[-58,0,0], d:120, dir:[0.25,1,0.8]}},
+      {t:'Cartridge strip, top', b:'A 3.4 mm wide strip that lives inside the battery cartridge. It only routes power, through a polyfuse.',
+       f:[['F1','Bourns MF-PSMF035X-2, 0.35 A hold'],['J1','cell leads (+, NTC, −)'],['J2','lid-plate leads (− − + +)'],['Thickness','0.8 mm']],
+       v:{t:[-14,0,0], d:58, dir:[0.35,1,0.6]}},
+      {t:'Cartridge strip, bottom', b:'The underside carries three dock pads, 6 mm apart. The dock’s three spring pins land here. Tin (HASL) on this order; the design finish is ENIG gold.',
+       f:[['J3','dock pads P+, NTC, P−'],['Pitch','6.0 mm'],['Finish','lead-free HASL (budget, 14 Nov)']],
+       v:{t:[-14,0,0], d:58, dir:[0.35,1,0.6]}},
+      {t:'Dock board', b:'USB-C power in, a single-cell charger, and three spring pins pointing up into the dock well.',
+       f:[['J1','USB-C, power only'],['D2','SMAJ5.0A input TVS'],['U1','MCP73831 charger'],['D1','amber LED = charging'],['J2','3 × Mill-Max 0900-0 (P+, NTC, P−)']],
+       v:{t:[42,0,0], d:150, dir:[0.25,1,0.8]}},
+    ]};
+}
+
+function cartridgeChapter() {
+  const root = cadRoot(), parts = [];
+  parts.push(part(mesh('03_BatteryCartridgeCup_R', M.navy), root, {shell:true}));
+  parts.push(part(board('cartridge', [0,0,STRIP_Z]), root, {enter:1, from:[0,0,28]}));
+  parts.push(part(mesh('Cell_LP502030_MAXSIZE_R', M.cell), root, {enter:2, from:[0,0,34]}));
+  parts.push(part(mesh('ContactPlates_R', M.brass), root, {enter:3, from:[0,0,46]}));
+  parts.push(part(mesh('04_BatteryCartridgeLid_R', M.navy), root, {enter:4, from:[0,0,40], shell:true}));
+  const v = {t:[21,26,6], d:150, dir:[0.55,1,0.9]};
+  return {id:'cart', label:'Cartridge', root, parts, gridY:-1.5, xv:{t:[21,26,24], d:250, dir:[0.8,0.75,1]},
+    steps:[
+      {t:'Empty cup', b:'Navy PETG cup, 28 × 41.8 × 8 mm. Three Ø2.4 mm windows in the floor will show the strip’s dock pads.', f:[['Print','FDM PETG, 0.1 mm layers']], v},
+      {t:'Strip PCB on the floor', b:'Lay the strip between its two end stops, dock pads down over the three windows. A thin film of epoxy holds it.', f:[['Strip','3.4 × 30 × 0.8 mm']], v},
+      {t:'Cell', b:'Solder the cell’s +, NTC and − leads to strip J1, then seat the cell against the −x wall with its protection board at the +y end.', f:[['Cell','EEMB LP502030 class, 250 mAh'],['Shown','published max size']], v},
+      {t:'Brass contact plates', b:'Two plates, P− and P+, 5.5 mm apart. Strip J2 pads 1–2 go to P−, pads 3–4 to P+. Check with a meter that + reads cell + before closing.', f:[['Plates','5.24 × 3.0 × 0.4 mm, gold flash']], v},
+      {t:'Bond the lid', b:'The lid posts press the strip down onto the floor. The lid is bonded shut: a live cartridge must not be user-openable.', f:[['Plates sit','0.37 mm below the lid face']], v},
+    ]};
+}
+
+function podChapter() {
+  const root = cadRoot(), pod = new THREE.Group(); root.add(pod);
+  const parts = [];
+  parts.push(part(mesh('01_RearHousing_R', M.navy), pod, {shell:true}));
+  parts.push(part(board('pod', [0,0,POD_Z]), pod, {enter:1, from:[0,0,28]}));
+  parts.push(part(mesh('09_SeamGasket_TPU_R', M.teal), pod, {enter:2, from:[0,0,36], shell:true}));
+  parts.push(part(mesh('08_LightWindow_Clear_R', M.clear), pod, {enter:3, from:[0,0,43]}));
+  parts.push(part(mesh('07_Button_TPU_R', M.teal), pod, {enter:3, from:[0,0,43]}));
+  parts.push(part(mesh('02_FrontCover_R', M.grey), pod, {enter:3, from:[0,0,56], shell:true}));
+  for (const [n, m] of [['03_BatteryCartridgeCup_R', M.navy], ['Cell_LP502030_MAXSIZE_R', M.cell], ['ContactPlates_R', M.brass], ['04_BatteryCartridgeLid_R', M.navy]])
+    parts.push(part(mesh(n, m), pod, {enter:4, from:[0,0,-36], shell:n.startsWith('0')}));
+  parts.push(part(board('cartridge', [0,0,STRIP_Z]), pod, {enter:4, from:[0,0,-36]}));
+  parts.push(part(mesh('15_TailBlank_TPU_R', M.teal), pod, {enter:5, from:[0,-22,0]}));
+  parts.push(part(mesh('13_AnkleCradle_R', M.navy), root, {enter:6, from:[0,0,-62], shell:true}));
+  parts.push(part(mesh('16_AnkleSaddlePad_TPU', M.teal), root, {enter:6, from:[0,0,-80], shell:true}));
+  // the whole pod lifts off for the cradle step, then slides down the rails
+  const lift = {obj:pod, base:new THREE.Vector3(), cur:new THREE.Vector3(), ry:0, enter:0, from:[0,0,0], group:true};
+  parts.push(lift);
+  const v = {t:[21,30,4], d:185, dir:[0.7,1,0.95]};
+  return {id:'pod', label:'Pod', root, parts, gridY:-92, xv:{t:[21,40,-4], d:470, dir:[1,0.55,1]},
+    pose:(p, s, ex) => p.group ? {vis:true, off:s === 6 ? [0,78,0] : [0,0,0], ry:0} : null,
+    steps:[
+      {t:'Rear housing', b:'Navy PETG shell, 42 × 60 × 14.4 mm. Check that every screw pilot is clear; run each screw in once to form the threads.', f:[['Print','FDM PETG, no supports']], v},
+      {t:'Pod board in', b:'Lower the board onto the side and bottom ledges so J2 and the service pads pass the bay-ceiling windows and the notches clear the four bosses.', f:[['Screws','2 × M2×5 at H1/H2'],['Board underside','z = 11.8 mm']], v},
+      {t:'Seam gasket', b:'Lay the 0.5 mm gasket on the rear rim, clear of the bosses, with its gap at the tail opening.', f:[['Real part','die-cut silicone/EPDM sheet']], v},
+      {t:'Front cover', b:'Push the light window in from inside (UV glue on the flange) and drop the TPU button in. Then close the cover, lip inside the rear cavity.', f:[['Screws','4 × M2×10, cross pattern'],['Torque','~0.1 N·m, set by test']], v},
+      {t:'Cartridge in from the back', b:'Built cartridge goes in tab first, then one M2×6 screw. The pod’s four spring pins now press about 0.6 mm onto the lid’s brass plates.', f:[['Fit','0.4 mm per side in the bay'],['Contact','pod J2 → lid plates → strip J2']], v, xray:true},
+      {t:'Tail blank', b:'On the ankle hub the TPU tail blank closes the cable opening at the bottom.', f:[['Print','FDM TPU']], v},
+      {t:'Cradle on the strap', b:'Bond the TPU saddle pad under the ankle cradle and thread the strap through both slots. The pod waits at the top end of the rails.', f:[['Cradle','69 × 63 × 6.6 mm, PETG']], v:{t:[21,60,0], d:260, dir:[0.7,1,0.95]}},
+      {t:'Slide the pod down', b:'Grooves are open at the cable end: slide the pod down the rails until the latch hook snaps over the top. The cradle now hides the cartridge screw, so a worn pod cannot be charged.', f:[['Stops','groove end 0.25 mm, latch 0.5 mm']], v:{t:[21,32,0], d:200, dir:[0.7,1,0.95]}},
+    ]};
+}
+
+let ledLight, pipeMat;
+function dockChapter() {
+  const root = cadRoot(), parts = [];
+  parts.push(part(mesh('10_DockBase', M.navy), root, {shell:true}));
+  parts.push(part(board('dock', [0,0,DOCK_Z]), root, {enter:1, from:[0,0,30]}));
+  parts.push(part(mesh('11_DockTop', M.grey), root, {enter:2, from:[0,0,46], shell:true}));
+  const pipe = mesh('12_DockLightPipe_Clear', M.clear); pipeMat = pipe.material;
+  parts.push(part(pipe, root, {enter:2, from:[0,0,62]}));
+  for (const [n, m] of [['Cartridge_Cup', M.navy], ['Cartridge_Cell_LP502030_MAXSIZE', M.cell], ['Cartridge_LidPlates', M.brass], ['Cartridge_Lid', M.navy]])
+    parts.push(part(mesh(n, m), root, {enter:3, from:[0,0,42], shell:n === 'Cartridge_Cup' || n === 'Cartridge_Lid'}));
+  parts.push(part(board('cartridge', [DOCK_DXY[0], DOCK_DXY[1], DOCK_CART_DZ + STRIP_Z]), root, {enter:3, from:[0,0,42]}));
+  GEO['12_DockLightPipe_Clear'].computeBoundingBox();
+  const bb = GEO['12_DockLightPipe_Clear'].boundingBox;
+  ledLight = new THREE.PointLight(0xFFA030, 0, 60, 1.6);
+  ledLight.position.set((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, bb.max.z + 1.5); root.add(ledLight);
+  const v = {t:[32,31,8], d:200, dir:[0.75,1,0.95]};
+  return {id:'dock', label:'Dock', root, parts, gridY:-0.5, xv:{t:[32,31,34], d:330, dir:[0.9,0.7,1]},
+    steps:[
+      {t:'Dock base', b:'Navy PETG base with four M2 standoffs and recesses for the rubber bumpers.', f:[['Size','64 × 62 × 8 mm']], v},
+      {t:'Dock board on the standoffs', b:'USB-C toward the opening in the +x wall. The three spring pins point up into what becomes the cartridge well.', f:[['Board top','z = 8.0 mm (split plane)']], v},
+      {t:'Top and light pipe', b:'Fit the light pipe from above, lower the pale top on, and drive 4 × M2×12 up through the base. Stick on four 8 mm bumpers.', f:[['Dock height','20.4 mm'],['Light pipe','0.25 mm above the amber LED']], v},
+      {t:'Charge a cartridge', b:'Only the bare cartridge fits. Rear face down, tab end into the slot under the far ledge, then press the near end until the latch clicks. Amber light = charging.', f:[['Pins on pads','0.50 mm compression'],['Path','dock J2 → strip J3 pads']], v, xray:true, led:true},
+    ]};
+}
+
+const chapters = [boardsChapter(), cartridgeChapter(), podChapter(), dockChapter()];
+
+// ---------- state, tweens ----------
+let ci = 0, si = 0, tweens = [];
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const xrayBox = document.getElementById('xray'), exBox = document.getElementById('explode');
+
+function setXray(on) {
+  for (const ch of chapters) for (const p of ch.parts) if (p.shell) {
+    p.obj.material.transparent = on; p.obj.material.opacity = on ? .16 : 1; p.obj.material.depthWrite = !on; p.obj.material.needsUpdate = true;
+  }
+}
+
+function apply(animate = true) {
+  const ch = chapters[ci], step = ch.steps[si], ex = exBox.checked && !ch.noExplode;
+  chapters.forEach((c, i) => c.root.visible = i === ci);
+  grid.position.y = ch.gridY;
+  tweens = [];
+  const jobs = [];
+  for (const p of ch.parts) {
+    const pose = (ch.pose && ch.pose(p, si, ex)) || (si < p.enter ? {vis:false, off:p.from, ry:0} : {vis:true, off:ex ? p.from : [0,0,0], ry:0});
+    const end = new THREE.Vector3(...pose.off), start = p.cur.clone(), r0 = p.ry, r1 = pose.ry;
+    if (pose.vis && !p.obj.visible) { start.set(...p.from); p.obj.visible = true; }
+    const hide = !pose.vis && p.obj.visible;
+    jobs.push(e => {
+      p.cur.lerpVectors(start, end, e); p.ry = r0 + (r1 - r0) * e;
+      p.obj.position.copy(p.base).add(p.cur); p.obj.rotation.y = p.ry;
+      if (hide && e >= 1) p.obj.visible = false;
+    });
+  }
+  // camera
+  const v = (ex && ch.xv) || step.v, tgt = cad2w(v.t);
+  const dir = new THREE.Vector3(...(v.dir || [0.7,1,0.95])).normalize();
+  const cEnd = tgt.clone().add(dir.multiplyScalar(v.d * Math.max(1, 1.15 / camera.aspect))), cStart = camera.position.clone(), tStart = controls.target.clone();
+  jobs.push(e => { camera.position.lerpVectors(cStart, cEnd, e); controls.target.lerpVectors(tStart, tgt, e); });
+  // LED
+  const ledOn = !!step.led && !ex;
+  pipeMat.emissive = new THREE.Color(0xFF9A2E); const l0 = ledLight.intensity, l1 = ledOn ? 900 : 0, m0 = pipeMat.emissiveIntensity, m1 = ledOn ? 2.2 : 0;
+  jobs.push(e => { ledLight.intensity = l0 + (l1 - l0) * e; pipeMat.emissiveIntensity = m0 + (m1 - m0) * e; });
+  tweens.push({t0:performance.now(), dur:animate ? 1100 : 1, jobs});
+  // panel
+  xrayBox.checked = !!step.xray && !ch.noXray;   // each step sets its own default
+  setXray(xrayBox.checked && !ch.noXray);
+  renderPanel();
+}
+
+// ---------- panel ----------
+const nav = document.getElementById('chapters'), list = document.getElementById('steps');
+chapters.forEach((ch, i) => {
+  const b = document.createElement('button'); b.textContent = ch.label; b.setAttribute('role', 'tab');
+  b.onclick = () => { ci = i; si = 0; apply(); }; nav.appendChild(b);
+});
+function renderPanel() {
+  const ch = chapters[ci], step = ch.steps[si];
+  [...nav.children].forEach((b, i) => b.setAttribute('aria-selected', i === ci));
+  list.innerHTML = '';
+  ch.steps.forEach((s, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.innerHTML = `<span class="n">${i + 1}</span><span></span>`; b.lastChild.textContent = s.t;
+    if (i === si) b.setAttribute('aria-current', 'step');
+    b.onclick = () => { si = i; apply(); }; li.appendChild(b); list.appendChild(li);
+  });
+  document.getElementById('st').textContent = step.t;
+  document.getElementById('sb').textContent = step.b;
+  const dl = document.getElementById('sf'); dl.innerHTML = '';
+  for (const [k, v] of step.f || []) { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; dl.append(dt, dd); }
+  document.getElementById('count').textContent = `${ch.label} ${si + 1} / ${ch.steps.length}`;
+  document.getElementById('prev').disabled = ci === 0 && si === 0;
+  document.getElementById('next').disabled = ci === chapters.length - 1 && si === ch.steps.length - 1;
+  document.getElementById('xl').classList.toggle('off', !!ch.noXray);
+  document.getElementById('el').classList.toggle('off', !!ch.noExplode);
+}
+function go(d) {
+  const ch = chapters[ci];
+  if (d > 0) { if (si < ch.steps.length - 1) si++; else if (ci < chapters.length - 1) { ci++; si = 0; } }
+  else { if (si > 0) si--; else if (ci > 0) { ci--; si = chapters[ci].steps.length - 1; } }
+  apply();
+}
+document.getElementById('next').onclick = () => go(1);
+document.getElementById('prev').onclick = () => go(-1);
+addEventListener('keydown', e => { if (e.key === 'ArrowRight') go(1); if (e.key === 'ArrowLeft') go(-1); });
+xrayBox.onchange = () => setXray(xrayBox.checked && !chapters[ci].noXray);
+exBox.onchange = () => apply();
+
+// ---------- loop ----------
+camera.position.set(0, 300, 300);
+{ // deep link: #pod/5, #dock/4/exploded
+  const [c, s, x] = location.hash.slice(1).split('/'), i = chapters.findIndex(ch => ch.id === c);
+  if (i >= 0) { ci = i; si = Math.max(0, Math.min(chapters[i].steps.length - 1, (parseInt(s) || 1) - 1)); exBox.checked = x === 'exploded'; }
+}
+apply(false);
+renderer.setAnimationLoop(now => {
+  for (const tw of tweens) { const k = Math.min(1, (now - tw.t0) / tw.dur), e = ease(k); tw.jobs.forEach(j => j(e)); }
+  tweens = tweens.filter(tw => now - tw.t0 < tw.dur);
+  controls.update(); renderer.render(scene, camera);
+});
+window.__niva = {chapters, go, apply, camera, controls, get state() { return {ci, si}; }};
+</script>
+</body>
+</html>
