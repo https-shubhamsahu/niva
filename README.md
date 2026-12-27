@@ -175,7 +175,7 @@ Open Serial Monitor at **115200** baud, note the printed IP, and point the Flutt
 - **Web:** React 19, TypeScript, Vite, Tailwind, Recharts, IndexedDB, Web Serial
 - **Flutter:** Riverpod, Hive, `web_socket_channel`, `fl_chart`
 - **Relay:** Node.js and `ws`
-- **Deploy:** none. The public dashboard was taken offline on 28 December 2026; [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) is kept for manual runs
+- **Deploy:** none. The public dashboard was taken offline on 28 December 2026; [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) is kept but switched off
 
 There's no application server or database. Your datasets stay in your browser (IndexedDB) or on your phone (Hive). CSV upload to an external research API is optional.
 

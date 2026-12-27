@@ -27,7 +27,7 @@ This project focuses on transparent biomechanics logic rather than black-box pre
 | Hardware link | Web Serial (USB) + WebSocket (WiFi) |
 | Storage | IndexedDB (browser-local dataset store) |
 | Firmware | ESP32 (Arduino, WiFiManager + WebSockets) |
-| Deployment | None since 28 Dec 2026 (GitHub Pages workflow kept for manual runs) |
+| Deployment | None since 28 Dec 2026 (GitHub Pages workflow kept, switched off) |
 
 ## What This Project Does
 
@@ -441,7 +441,7 @@ For seamless ESP32 connectivity on deployed HTTPS pages, set repository variable
 2. Add variable VITE_ESP32_WS_RELAY_URL with your secure relay endpoint (example: wss://relay.yourdomain.com/ws).
 3. Optional: add variable VITE_ESP32_WS_RELAY_TARGET_KEY if your relay expects a key other than target.
 4. Optional: add variable VITE_ESP32_WS_URL for your default direct endpoint.
-5. Push a new commit to main (or re-run the deploy workflow) so Vite rebuilds with updated variables.
+5. Run the deploy workflow from the Actions tab so Vite rebuilds with updated variables.
 
 This workflow reads these variables in:
 
