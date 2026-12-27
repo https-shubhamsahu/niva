@@ -1,6 +1,6 @@
 # Niva web
 
-Clinician / research dashboard for Niva (GaitGuard Nexus): live ESP32 telemetry, explainable gait analytics, IndexedDB datasets, and GitHub Pages deployment. The optional WebSocket relay lives in `relay/`.
+Clinician / research dashboard for Niva (GaitGuard Nexus): live ESP32 telemetry, explainable gait analytics, and IndexedDB datasets. The optional WebSocket relay lives in `relay/`.
 
 # GaitGuard Nexus (NIVA)
 
@@ -27,7 +27,7 @@ This project focuses on transparent biomechanics logic rather than black-box pre
 | Hardware link | Web Serial (USB) + WebSocket (WiFi) |
 | Storage | IndexedDB (browser-local dataset store) |
 | Firmware | ESP32 (Arduino, WiFiManager + WebSockets) |
-| Deployment | GitHub Pages via GitHub Actions |
+| Deployment | None since 28 Dec 2026 (GitHub Pages workflow kept for manual runs) |
 
 ## What This Project Does
 
@@ -407,6 +407,8 @@ Default listen URL: `http://localhost:8787` with WebSocket path `/ws`. Do not co
 
 ## Deploy to GitHub Pages
 
+The public site was taken offline on 28 December 2026 and the workflow is switched off, so nothing below runs until both are turned back on.
+
 This repo is configured for Pages deployment through GitHub Actions.
 
 Workflow file (repository root):
@@ -415,7 +417,7 @@ Workflow file (repository root):
 
 How it works:
 
-1. On push to main (or manual run), GitHub Actions installs dependencies and builds the Vite app.
+1. On a manual run, GitHub Actions installs dependencies and builds the Vite app.
 2. Build base path is set automatically to /<repo>/ in CI using GITHUB_REPOSITORY.
 3. The workflow copies dist/index.html to dist/404.html for SPA route fallback.
 4. The generated dist artifact is deployed to GitHub Pages.
@@ -424,7 +426,7 @@ One-time GitHub setup:
 
 1. Open repository Settings -> Pages.
 2. Under Build and deployment, set Source to GitHub Actions.
-3. Push your latest code to main.
+3. Enable the workflow and start it from the Actions tab.
 4. Wait for Deploy to GitHub Pages workflow to complete.
 
 Expected URL format:

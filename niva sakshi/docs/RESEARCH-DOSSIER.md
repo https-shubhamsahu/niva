@@ -66,7 +66,7 @@ Prepared 28 Sep 2026. Every number here was checked against the source listed.
 
 - **Software:**
   - ESP32 firmware (FSR + piezo + MPU6050, WebSocket/Serial);
-  - React/Vite clinician dashboard, **live at shubham-sahu.me/niva** (simulation mode);
+  - React/Vite clinician dashboard, runs locally in simulation mode (the public copy at shubham-sahu.me/niva was taken offline on 28 Dec 2026);
   - Flutter patient app;
   - an explainable biomechanics engine (gait phase, CoP, cadence, stability, anomaly rules).
 - **Hardware design (Rev C.1, not fabricated):**

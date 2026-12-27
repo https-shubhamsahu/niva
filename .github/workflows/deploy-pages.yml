@@ -1,8 +1,8 @@
 name: Deploy to GitHub Pages
 
+# The dashboard was taken offline on 28 Dec 2026: the site is unpublished and this
+# workflow is switched off in the Actions settings. Manual runs only.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

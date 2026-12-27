@@ -3,7 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://https-shubhamsahu.github.io/niva/"><b>Live dashboard</b></a> ·
   <a href="./startup/niva%20arduino/README.md">Firmware</a> ·
   <a href="./hardware/outputs/NIVA-3D-engineering-prototype/README.md">Rev C.1 hardware</a> ·
   <a href="./startup/niva%20web/src/utils/biomechanicsEngine.ts">Scoring rules</a>
@@ -106,7 +105,7 @@ What's still open: nothing has been printed, built, powered or measured. RF, sea
 
 ## Run it
 
-Don't have the hardware? Open the [live dashboard](https://https-shubhamsahu.github.io/niva/) and switch to **Simulation**. It streams generated gait for six modes (Normal, Parkinson, Stroke, Neuropathy, Foot Drop, Ataxia) through the same engine. The simulated patterns are synthetic, so don't read them as patient data.
+Don't have the hardware? Run the [web dashboard](#web-dashboard-startupniva-web) on your computer and switch to **Simulation**. It streams generated gait for six modes (Normal, Parkinson, Stroke, Neuropathy, Foot Drop, Ataxia) through the same engine. The simulated patterns are synthetic, so don't read them as patient data.
 
 Install only what you need for the part you're running:
 
@@ -176,7 +175,7 @@ Open Serial Monitor at **115200** baud, note the printed IP, and point the Flutt
 - **Web:** React 19, TypeScript, Vite, Tailwind, Recharts, IndexedDB, Web Serial
 - **Flutter:** Riverpod, Hive, `web_socket_channel`, `fl_chart`
 - **Relay:** Node.js and `ws`
-- **Deploy:** GitHub Pages through [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml), which builds `startup/niva web`
+- **Deploy:** none. The public dashboard was taken offline on 28 December 2026; [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml) is kept for manual runs
 
 There's no application server or database. Your datasets stay in your browser (IndexedDB) or on your phone (Hive). CSV upload to an external research API is optional.
 
