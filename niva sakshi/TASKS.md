@@ -61,7 +61,7 @@ Legend: **P0** must exist for the 5 Oct deck or the December finale, **P1** shou
 | A1 | Name | "Niva Sakshi" (decided 2 Oct) | done |
 | A2 | Lead setting on slide 1 | Class 1-3 school battery first, adults second | You |
 | A3 | Expo photos | One photo, slide 4, captioned as the existing sensing core. No award wording. | You |
-| A4 | GitHub | Pages auto-deploy already paused locally; decide whether to make the repo private until results | You |
+| A4 | GitHub | Pages site unpublished 28 Dec 2026; decide whether to make the repo private until results | You |
 | A5 | Evidence for 5 Oct | One filmed trial is a must-try; beam v0 photo only if time allows | You |
 | A6 | Beam load cells | Two 80 kg bar cells vs a four-cell half-bridge layout | You |
 | A7 | Finale wiring | Beam ESP32 as the hub; insole joins over ESP-NOW; never two Bluetooth links at once | You |
@@ -79,8 +79,9 @@ Legend: **P0** must exist for the 5 Oct deck or the December finale, **P1** shou
 
 ## B. Housekeeping before anything is shown
 
-- [ ] **B1 (done locally, uncommitted).** `.github/workflows/deploy-pages.yml` is now `workflow_dispatch` only. It still deploys on every push to `main` until this change is merged. Merge it, or disable the workflow in the repo's Actions settings. Verify the live Pages site is unpublished.
+- [x] **B1.** `.github/workflows/deploy-pages.yml` is `workflow_dispatch` only, the workflow is disabled in the repo's Actions settings, and the live Pages site is unpublished.
   - **24 Dec 2026:** merging this branch kept auto-deploy on for `main`, because the dashboard is still live. Pausing or unpublishing it is still open.
+  - **28 Dec 2026:** done. The old address returns 404.
 - [ ] **B2.** Put no GitHub link in the deck or the portal text. The public repo contains the old GaitGuard dashboard history.
 - [ ] **B3.** Do not reuse: `dash-top.jpg`, `dash-fsr.jpg`, `shot-dash-sim.png` (GaitGuard, disease simulator, risk flags); `r-*.jpg` (retired shin-pod renders, "screening kit"); `c-*.jpg` (26004 concepts); old `qr-demo.svg`; any 26004 slide text.
 - [ ] **B4.** Decide whether to keep `startup/niva web` public at all; it still says "Ischemic Risk" and shows a simulator.

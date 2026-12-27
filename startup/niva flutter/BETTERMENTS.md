@@ -35,7 +35,7 @@ the "everything you're open to" list.
 
 - **Offline upload queue with retry/backoff.** The dataset upload today is a single fire-and-forget attempt (`ResearchUploadService.uploadCsv`). A durable queue (e.g. `workmanager` for background retry on Android) would matter a lot if this is ever used somewhere with unreliable connectivity.
 - **Compress CSV before upload** (gzip) once dataset sizes grow past a few thousand samples.
-- **CI.** The original repo deploys via GitHub Actions to GitHub Pages. A parallel Actions workflow running `flutter analyze && flutter test` on every PR would catch regressions before they reach a device - and would have caught anything wrong with this handoff, since this environment couldn't run that step itself.
+- **CI.** The original repo deployed its web dashboard to GitHub Pages through GitHub Actions until 28 December 2026. A parallel Actions workflow running `flutter analyze && flutter test` on every PR would catch regressions before they reach a device - and would have caught anything wrong with this handoff, since this environment couldn't run that step itself.
 - **Golden tests** for `HealthRings` and `FootPressureView` (`flutter_test`'s `matchesGoldenFile`) - these are the two custom-painted widgets and the ones most likely to visually regress silently.
 
 ## Accessibility
