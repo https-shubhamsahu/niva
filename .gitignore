@@ -50,9 +50,13 @@ app.*.map.json
 
 # Large, reproducible research data downloaded from public repositories.
 data/
-# Flutter repositories are source code, not downloaded research datasets.
+# A Flutter app's data layer is source code, not a downloaded research dataset.
+# A new app needs its own line here, or git silently skips its data/ folder.
 !startup/niva flutter/lib/core/data/
 !startup/niva flutter/lib/core/data/**
+!niva sakshi/app/lib/core/data/
+!protected-steps/app/lib/data/
+!protected-steps/app/test/data/
 
 # Python bytecode
 __pycache__/
