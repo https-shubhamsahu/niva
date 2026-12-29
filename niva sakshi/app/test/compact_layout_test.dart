@@ -35,6 +35,18 @@ class SnapshotController extends TelemetryController {
 }
 
 void main() {
+  // Fonts load before any widget exists. Loaded inside a test, Flutter's
+  // font-change notice arrives late and leaves a frame callback behind, which
+  // fails the test.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    for (final family in ['NivaSans', 'Ahem']) {
+      await (FontLoader(family)
+            ..addFont(rootBundle.load('assets/fonts/Inter-Variable.ttf')))
+          .load();
+    }
+  });
+
   Future<ProviderContainer> mount(WidgetTester tester, Widget screen,
       {Size size = const Size(390, 844),
       double scale = 1,
@@ -42,12 +54,6 @@ void main() {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final font = FontLoader('NivaSans')
-      ..addFont(rootBundle.load('assets/fonts/Inter-Variable.ttf'));
-    await font.load();
-    final fallback = FontLoader('Ahem')
-      ..addFont(rootBundle.load('assets/fonts/Inter-Variable.ttf'));
-    await fallback.load();
     SharedPreferences.setMockInitialValues({});
     final settings = SettingsRepository();
     await settings.init();
