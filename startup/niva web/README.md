@@ -310,7 +310,7 @@ How it works:
 ### Common mistakes (do not ignore)
 
 - Wrong hotspot name/password.
-- WiFi names are case-sensitive (`ShubhamHotspot` is not `shubhamhotspot`).
+- WiFi names are case-sensitive (`MyHotspot` is not `myhotspot`).
 - Weak hotspot signal (keep phone close to ESP32).
 - 5 GHz hotspot only (ESP32 needs 2.4 GHz).
 - Forgot to reboot ESP32 after changing WiFi.
