@@ -225,8 +225,8 @@ Use this when starting out.
 #include <WiFi.h>
 #include <WebSocketsServer.h>
 
-const char* ssid = "ShubhamHotspot";
-const char* password = "12345678";
+const char* ssid = "YOUR_WIFI_NAME";
+const char* password = "YOUR_WIFI_PASSWORD";
 
 WebSocketsServer wsServer(81);
 
