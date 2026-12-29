@@ -1,8 +1,14 @@
 name: Sakshi checks
 
-# Analyze and test the Sakshi app on pull requests that touch it.
+# Analyze and test the Sakshi app on pull requests and pushes to main that
+# touch it. The run on main also saves the Flutter cache that pull requests read.
 on:
   pull_request:
+    paths:
+      - "niva sakshi/app/**"
+      - ".github/workflows/sakshi-checks.yml"
+  push:
+    branches: [main]
     paths:
       - "niva sakshi/app/**"
       - ".github/workflows/sakshi-checks.yml"
@@ -24,7 +30,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: subosito/flutter-action@v2
+      # Third-party action, pinned to a commit so a moved tag cannot change it.
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
           # Pinned so a new Flutter release cannot turn the check red by itself.
@@ -34,8 +41,8 @@ jobs:
 
       - run: flutter pub get
 
-      # Flutter 3.50 reports deprecation notices (infos) across the app. Those
-      # do not fail a pull request; errors and warnings do.
+      # Infos do not fail the check (today they are all Flutter 3.50 deprecation
+      # notices). Errors and warnings do.
       - run: flutter analyze --no-fatal-infos lib test
 
       - run: flutter test
