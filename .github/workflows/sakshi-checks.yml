@@ -1,0 +1,41 @@
+name: Sakshi checks
+
+# Analyze and test the Sakshi app on pull requests that touch it.
+on:
+  pull_request:
+    paths:
+      - "niva sakshi/app/**"
+      - ".github/workflows/sakshi-checks.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sakshi-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: "niva sakshi/app"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          # Pinned so a new Flutter release cannot turn the check red by itself.
+          # Raise it here when the app moves to a newer version.
+          flutter-version: 3.50.4
+          cache: true
+
+      - run: flutter pub get
+
+      # Flutter 3.50 reports deprecation notices (infos) across the app. Those
+      # do not fail a pull request; errors and warnings do.
+      - run: flutter analyze --no-fatal-infos lib test
+
+      - run: flutter test

@@ -16,6 +16,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'support/fakes.dart';
 
 void main() {
+  // Loaded before any widget exists; see compact_layout_test.dart.
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    await (FontLoader('NivaSans')
+          ..addFont(rootBundle.load('assets/fonts/Inter-Variable.ttf')))
+        .load();
+  });
+
   test('the demo walk is well-formed firmware telemetry', () {
     final walk = DemoWalk();
     final engine = GaitTimingEngine();
@@ -47,9 +55,6 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    await (FontLoader('NivaSans')
-          ..addFont(rootBundle.load('assets/fonts/Inter-Variable.ttf')))
-        .load();
     SharedPreferences.setMockInitialValues({});
     final settings = SettingsRepository();
     await settings.init();
