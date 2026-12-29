@@ -296,7 +296,7 @@ Severity counts: **BLOCKER 7, MAJOR 11, MINOR 11, NOTE 2** (31 findings).
 
 ### E23. Hardcoded credentials and personal addresses in a public repo
 - **Evidence:**
-  - `niva web/README.md:229-230` `ssid = "ShubhamHotspot"`, `password = "12345678"`.
+  - `niva web/README.md:229-230` `ssid = "[removed]"`, `password = "[removed]"`.
   - `niva_hardware.ino:403` `gaitguard123`.
   - `useSensorData.ts:33` default `ws://10.249.106.94:81` (a developer LAN IP).
   - No API keys or tokens found in tracked files or history (`git grep` for key/secret/token/password assignments; `git log --all --name-only` for `.env`, keys and keystores: none).
